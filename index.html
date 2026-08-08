@@ -1,0 +1,3353 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Earthwork Cross Section – Survey vs Design</title>
+<style>
+:root{--bg:#ffffff;--panel:#fff;--ink:#172033;--muted:#667085;--line:#d9e1ec;--pri:#175cd3;--cut:#d92d20;--fill:#039855;--soft:#eef4ff}
+*{box-sizing:border-box}body{margin:0;background:#ffffff;color:var(--ink);font-family:"Palatino Linotype","Book Antiqua",Palatino,"Times New Roman",serif}
+header{padding:18px 22px;color:white;background:linear-gradient(135deg,#0e3a8a,#175cd3);box-shadow:0 2px 10px #0002}
+header h1{margin:0;font-size:24px}header p{margin:6px 0 0;opacity:.9}.wrap{max-width:1500px;margin:auto;padding:16px}
+.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tabs{margin-bottom:14px}
+.tab,button,.filebtn{border:0;border-radius:8px;padding:9px 13px;font-weight:700;cursor:pointer}.tab{background:white;border:1px solid var(--line)}
+.tab.active,.btn{background:var(--pri);color:white}.btn2,.filebtn{background:#eef2f7;color:#253044}.danger{background:#fff0f0;color:#b42318}
+.panel{display:none}.panel.active{display:block}.card{background:#ffffff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 4px #0001}
+.card h2,.card h3{margin:0 0 10px}.grid{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:10px}
+@media(max-width:900px){.grid{grid-template-columns:1fr 1fr}}@media(max-width:560px){.grid{grid-template-columns:1fr}}
+label{font-size:13px;color:var(--muted);font-weight:700;display:block;margin-bottom:5px}input,select{width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;font:inherit}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid var(--line);padding:6px;text-align:center}th{background:#eef3fb;position:sticky;top:0}.scroll{overflow:auto;max-height:430px}
+.num{min-width:100px}.station{min-width:105px}.hint{font-size:12px;color:var(--muted)}.cut{color:var(--cut);font-weight:700}.fill{color:var(--fill);font-weight:700}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{padding:14px;background:#f8fafc;border:1px solid var(--line);border-radius:10px}.metric b{display:block;font-size:22px;margin-top:6px}
+@media(max-width:900px){.summary{grid-template-columns:1fr 1fr}}canvas{width:100%;height:350px;background:#fff;border:1px solid var(--line);border-radius:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:1000px){.two{grid-template-columns:1fr}}
+.badge{display:inline-block;padding:3px 8px;border-radius:99px;font-size:12px;font-weight:800}.badge.cut{background:#fee4e2}.badge.fill{background:#dcfae6}
+pre{background:#ffffff;color:#000000;padding:12px;border:1px solid #d9e1ec;border-radius:8px;overflow:auto;font-family:"Palatino Linotype","Book Antiqua",Palatino,"Times New Roman",serif}.printOnly{display:none}
+@media print{header,.tabs,.noPrint{display:none!important}.panel{display:none!important}#reportPanel{display:block!important}.printOnly{display:block}.wrap{max-width:none;padding:0}.card{box-shadow:none;break-inside:avoid}th{position:static}}
+</style>
+
+<style>
+pre{
+  background:#ffffff !important;
+  color:#000000 !important;
+  border:1px solid #d9e1ec !important;
+  font-family:"Palatino Linotype","Book Antiqua",Palatino,"Times New Roman",serif !important;
+}
+</style>
+
+</head>
+<body>
+<header>
+<h1>โปรแกรมคำนวณดินตัด–ดินถมจาก Cross Section</h1>
+<p>ข้อมูลสำรวจ Existing Ground แยกจาก Profile แบบออกแบบถนน / คลองส่งน้ำ</p>
+<p style="margin-top:8px;font-weight:700">สำหรับใช้ในการเรียนการสอน คณะวิศวกรรมศาสตร์ มหาวิทยาลัยมหาสารคาม</p>
+<p style="margin-top:4px">พัฒนาโดย ผศ.ดร.ศิวา แก้วปลั่ง</p>
+</header>
+<div class="wrap">
+<div class="tabs noPrint">
+<button class="tab active" data-tab="projectPanel">1. โครงการ</button>
+<button class="tab" data-tab="surveyPanel">2. ข้อมูลสำรวจพื้นที่</button>
+<button class="tab" data-tab="designPanel">3. Profile แบบออกแบบ</button>
+<button class="tab" data-tab="resultPanel">4. คำนวณ Cut/Fill</button>
+<button class="tab" data-tab="profilePanel">5. Profile / Cross Section</button>
+<button class="tab" data-tab="reportPanel">6. รายงาน / DXF</button>
+<button class="tab" data-tab="helpPanel">วิธีใช้</button>
+</div>
+
+<section id="projectPanel" class="panel active">
+<div class="card"><h2>ข้อมูลโครงการ</h2><div class="grid">
+<div><label>ชื่อโครงการ</label><input id="projectName" value="โครงการตัวอย่าง"></div>
+<div><label>ผู้จัดทำ</label><input id="preparedBy"></div>
+<select id="designType" style="display:none" aria-hidden="true"><option value="road">ถนน</option><option value="canal">คลองส่งน้ำ</option></select>
+<div><label>วิธีปริมาตร</label><select id="method"><option value="aea">Average End Area</option><option value="prismoidal">Prismoidal Formula</option></select></div>
+</div></div>
+<div class="card">
+<h3>บันทึก / เรียกใช้ไฟล์โครงการ</h3>
+<div class="actions">
+  <input id="projectFileName" style="max-width:320px" placeholder="ชื่อไฟล์โครงการ" value="Earthwork_Project">
+  <button class="btn" onclick="saveProjectSimple()">บันทึก</button>
+  <button class="btn2" onclick="openProjectSimple()">เรียกใช้</button>
+  <input id="simpleProjectFile" type="file" accept=".json,application/json" hidden>
+</div>
+<div class="hint" style="margin-top:8px">
+  กรอกชื่อไฟล์แล้วกด “บันทึก” โปรแกรมจะบันทึกเป็นไฟล์ .json
+  และสามารถกด “เรียกใช้” เพื่อเปิดไฟล์โครงการที่เคยบันทึกไว้
+</div>
+</div>
+</section>
+
+<section id="surveyPanel" class="panel">
+<div class="card"><h2>Cross Section พื้นที่จริงจากการสำรวจ</h2>
+<p class="hint">ชุดนี้เป็น <b>Existing Ground</b> ที่ได้จาก Total Station / GNSS / Level / Survey โดยแต่ละ Sta สามารถมี Offset ไม่เท่ากันได้</p>
+<div class="actions">
+<label class="filebtn btn">Upload Survey CSV<input hidden type="file" id="surveyCsv" accept=".csv"></label>
+<button class="btn2" onclick="downloadSurveyTemplate()">CSV ตัวอย่าง Survey</button>
+<button class="btn2" onclick="addSurveySection()">+ เพิ่ม Sta 25 m</button>
+<button class="btn2" onclick="addSurveyRow()">+ เพิ่มจุด</button>
+<button class="danger" onclick="surveyRows=[];renderSurvey()">ล้างข้อมูล</button>
+</div></div>
+<div class="card"><div class="scroll"><table id="surveyTable"><thead><tr><th>#</th><th>Station</th><th>Offset (m)</th><th>Existing Ground RL (m)</th><th>ลบ</th></tr></thead><tbody></tbody></table></div></div>
+</section>
+
+<section id="designPanel" class="panel">
+<div class="card">
+  <h2>Profile Cross Section ของงานออกแบบ</h2>
+  <p class="hint">
+    ข้อมูล Survey Cross Section ใช้ชุดเดียวกันทั้งสองงาน
+    ส่วนหน้านี้ให้เลือกออกแบบ <b>ถนน</b> หรือ <b>คลองส่งน้ำ</b> ทีละเมนู
+    โดยข้อมูล Design ของแต่ละงานจะถูกเก็บแยกจากกัน
+  </p>
+
+  <div class="design-subtabs" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 14px">
+    <button id="roadDesignTab" class="btn" type="button" onclick="setDesignMode('road')">ออกแบบถนน</button>
+    <button id="canalDesignTab" class="btn2" type="button" onclick="setDesignMode('canal')">ออกแบบคลองส่งน้ำ</button>
+  </div>
+
+  <div id="roadDesignTools">
+    <h3 style="margin-top:0">Profile Cross Section — ถนน</h3>
+    <p class="hint">ตัวอย่างจุดออกแบบ: Crown, Shoulder, Fill Slope, Ditch และ Ditch Bottom</p>
+    <div class="actions">
+      <label class="filebtn btn">Upload Design ถนน CSV<input hidden type="file" id="roadDesignCsv" accept=".csv"></label>
+      <button class="btn2" onclick="downloadRoadTemplate()">CSV ตัวอย่างถนน</button>
+      <button class="btn2" onclick="loadRoadExample()">โหลดตัวอย่างถนน</button>
+      <button class="btn2" onclick="addDesignSection()">+ เพิ่ม Sta 25 m</button>
+      <button class="btn2" onclick="addDesignRow()">+ เพิ่มจุด</button>
+      <button class="btn2" onclick="copyDesignToSurveyStations()">คัดลอกหน้าตัดแบบไปทุก Sta สำรวจ</button>
+      <button class="danger" onclick="clearActiveDesign()">ล้างข้อมูลถนน</button>
+    </div>
+  </div>
+
+  <div id="canalDesignTools" style="display:none">
+    <h3 style="margin-top:0">Profile Cross Section — คลองส่งน้ำ</h3>
+    <p class="hint">ตัวอย่างจุดออกแบบ: Bank, Bank Top, Side Slope, Canal Bed และ Tie Point</p>
+    <div class="actions">
+      <label class="filebtn btn">Upload Design คลอง CSV<input hidden type="file" id="canalDesignCsv" accept=".csv"></label>
+      <button class="btn2" onclick="downloadCanalTemplate()">CSV ตัวอย่างคลอง</button>
+      <button class="btn2" onclick="loadCanalExample()">โหลดตัวอย่างคลอง</button>
+      <button class="btn2" onclick="addDesignSection()">+ เพิ่ม Sta 25 m</button>
+      <button class="btn2" onclick="addDesignRow()">+ เพิ่มจุด</button>
+      <button class="btn2" onclick="copyDesignToSurveyStations()">คัดลอกหน้าตัดแบบไปทุก Sta สำรวจ</button>
+      <button class="danger" onclick="clearActiveDesign()">ล้างข้อมูลคลอง</button>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="actions" style="margin-bottom:10px">
+    <h3 id="activeDesignTableTitle" style="margin:0;margin-right:auto">ตาราง Design ถนน</h3>
+    <span id="activeDesignBadge" class="badge" style="background:#dbe7ff;color:#175cd3">ถนน</span>
+  </div>
+  <div class="scroll">
+    <table id="designTable">
+      <thead>
+        <tr>
+          <th>#</th><th>Station</th><th>Offset (m)</th><th>Design RL (m)</th><th>จุด/คำอธิบาย</th><th>ลบ</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+</section>
+
+<section id="resultPanel" class="panel">
+<div class="card"><div class="actions"><button class="btn" onclick="calculate()">คำนวณ Cut / Fill</button><span class="hint">โปรแกรมรวม Offset ของ Survey + Design และ interpolate ระดับเพื่อหาพื้นที่จริงที่ซ้อนกัน</span></div><div class="hint" style="margin-top:8px"><b>คำอธิบายสีและเส้น:</b> เส้นสีดำ = Existing Ground, เส้นสีน้ำเงิน = Design Line, พื้นที่สีแดง = Cut (ดินตัด), พื้นที่สีเขียว = Fill (ดินถม)</div></div>
+<div class="summary">
+<div class="metric">Cut รวม<b id="sumCut" class="cut">0.000 m³</b></div><div class="metric">Fill รวม<b id="sumFill" class="fill">0.000 m³</b></div>
+<div class="metric">Net Cut-Fill<b id="sumNet">0.000 m³</b></div><div class="metric">Sta ที่คำนวณได้<b id="numSection">0</b></div>
+</div>
+<div class="card" style="margin-top:14px"><h3>พื้นที่หน้าตัด</h3><div class="scroll"><table id="areaTable"><thead><tr><th>Sta</th><th>Chainage</th><th>ช่วง Offset ที่ใช้</th><th>Cut Area (m²)</th><th>Fill Area (m²)</th></tr></thead><tbody></tbody></table></div></div>
+<div class="card"><h3>ปริมาตรระหว่าง Sta</h3><div class="scroll"><table id="volumeTable"><thead><tr><th>จาก</th><th>ถึง</th><th>L (m)</th><th>วิธี</th><th>Cut (m³)</th><th>Fill (m³)</th><th>Net</th></tr></thead><tbody></tbody></table></div></div>
+</section>
+
+<section id="profilePanel" class="panel">
+<div class="card"><h2>Longitudinal Profile ที่ Centerline (Offset ≈ 0)</h2>
+<div class="hint" style="margin-bottom:8px">
+  <span class="badge" style="background:#eef2f7;color:#101828">เส้นสีดำ = Existing Ground (พื้นที่สำรวจเดิม)</span>
+  <span class="badge" style="background:#dbe7ff;color:#175cd3">เส้นสีน้ำเงิน = Design Line (แนวระดับออกแบบ)</span>
+</div>
+<canvas id="longCanvas" width="1300" height="360"></canvas></div>
+<div class="card"><div class="actions"><h2 style="margin-right:auto">Cross Section: Existing vs Design</h2><select id="sectionSelect" style="max-width:220px" onchange="drawCrossSection()"></select></div>
+<canvas id="crossCanvas" width="1300" height="380"></canvas>
+<div class="hint" style="margin-top:8px">
+  <span class="badge" style="background:#eef2f7;color:#101828">เส้นสีดำ = Existing Ground (พื้นที่สำรวจเดิม)</span>
+  <span class="badge" style="background:#dbe7ff;color:#175cd3">เส้นสีน้ำเงิน = Design Line (แนวระดับออกแบบ)</span>
+  <span class="badge cut">พื้นที่สีแดง = Cut</span>
+  <span class="badge fill">พื้นที่สีเขียว = Fill</span>
+</div></div>
+</section>
+
+<section id="reportPanel" class="panel">
+<div class="card noPrint"><div class="actions"><button class="btn" onclick="prepareReport();window.print()">พิมพ์ / Save PDF</button><button class="btn2" onclick="exportResultsCSV()">Export ผล CSV</button><button class="btn2" onclick="exportDXF()">Export DXF</button></div></div>
+<div class="printOnly" id="reportHeader"></div>
+<div class="card"><h3>สรุปผล</h3><div id="reportSummary"></div></div>
+<div class="card"><h3>ตารางปริมาตร</h3><div id="reportVolume"></div></div>
+<div class="card"><h3>Longitudinal Profile</h3><canvas id="reportLong" width="1300" height="340"></canvas></div>
+<div class="card"><h3>Cross Sections</h3><div id="reportCrosses"></div></div>
+</section>
+
+<section id="helpPanel" class="panel">
+<div class="card">
+<h2>วิธีใช้งานโปรแกรมอย่างละเอียด</h2>
+
+<h3>1. วัตถุประสงค์ของโปรแกรม</h3>
+<p>
+โปรแกรมนี้ใช้สำหรับคำนวณปริมาณ <b>ดินตัด (Cut)</b> และ <b>ดินถม (Fill)</b>
+จากข้อมูลหน้าตัดตามขวาง (Cross Section) โดยเปรียบเทียบระหว่าง
+<b>Existing Ground</b> ซึ่งเป็นระดับพื้นที่จริงจากการสำรวจ
+กับ <b>Design Cross Section</b> ของงานถนนหรือคลองส่งน้ำ
+</p>
+<p>
+โปรแกรมรองรับการคำนวณปริมาตรด้วยวิธี <b>Average End Area</b> และ
+<b>Prismoidal Formula</b> พร้อมแสดง Longitudinal Profile,
+Cross Section, ตารางพื้นที่หน้าตัด, ตารางปริมาตร, รายงานพิมพ์,
+Export CSV และ Export DXF
+</p>
+
+<h3>2. หลักการสำคัญของข้อมูลในโปรแกรม</h3>
+<p>
+ข้อมูลถูกแบ่งออกเป็น 2 ส่วนหลัก คือ
+</p>
+<ol>
+<li><b>Survey Cross Section</b> — หน้าตัดพื้นที่จริงจากการสำรวจ</li>
+<li><b>Design Cross Section</b> — หน้าตัดที่ออกแบบสำหรับถนนหรือคลองส่งน้ำ</li>
+</ol>
+<p>
+<b>Survey Cross Section ใช้เพียงชุดเดียว</b> สำหรับทั้งงานถนนและคลองส่งน้ำ
+เมื่อสลับจากงานถนนไปงานคลอง โปรแกรมจะเปลี่ยนเฉพาะข้อมูล Design
+โดยไม่เปลี่ยน Existing Ground
+</p>
+
+<h3>3. ลำดับการใช้งานโดยสรุป</h3>
+<ol>
+<li>กรอกชื่อโครงการและชื่อผู้จัดทำ</li>
+<li>นำเข้าหรือกรอก Survey Cross Section ของพื้นที่จริง</li>
+<li>ไปที่เมนู Profile แบบออกแบบ</li>
+<li>เลือกเมนูย่อย <b>ออกแบบถนน</b> หรือ <b>ออกแบบคลองส่งน้ำ</b></li>
+<li>กรอกหรือ Upload Design Cross Section ของงานนั้น</li>
+<li>เลือกวิธีคำนวณ Average End Area หรือ Prismoidal Formula</li>
+<li>กดคำนวณ Cut / Fill</li>
+<li>ตรวจสอบ Longitudinal Profile และ Cross Section</li>
+<li>Export CSV, DXF หรือพิมพ์รายงานตามต้องการ</li>
+<li>บันทึกไฟล์โครงการไว้ เพื่อกลับมาแก้ไขภายหลัง</li>
+</ol>
+
+<h3>4. การกรอกข้อมูลโครงการ</h3>
+<p>
+ในเมนู <b>1. โครงการ</b> ให้กรอกข้อมูลพื้นฐาน ได้แก่
+</p>
+<ul>
+<li>ชื่อโครงการ</li>
+<li>ผู้จัดทำ</li>
+<li>วิธีคำนวณปริมาตร</li>
+</ul>
+<p>
+หากแก้ชื่อโครงการ ชื่อนี้จะใช้เป็นข้อมูลในรายงาน
+และสามารถใช้เป็นชื่อไฟล์โครงการเมื่อบันทึกได้
+</p>
+
+<h3>5. Station ที่ใช้ในตัวอย่าง</h3>
+<p>
+ข้อมูลตัวอย่างของโปรแกรมใช้ Station ทุก <b>25 เมตร</b>
+</p>
+<pre>0+000
+0+025
+0+050
+0+075
+0+100</pre>
+<p>
+Longitudinal Profile จะแสดง Chainage ตามช่วง 25 m เช่น 0, 25, 50, 75 และ 100 m
+</p>
+<p>
+ผู้ใช้สามารถใช้ Station ระยะอื่นได้ เช่น 10 m, 20 m หรือ 50 m
+โดยโปรแกรมจะคำนวณระยะระหว่าง Station จาก Chainage จริง
+</p>
+
+<h3>6. การเตรียม Survey Cross Section</h3>
+<p>
+Survey Cross Section คือหน้าตัดพื้นที่จริงที่ได้จากการสำรวจ
+เช่น Total Station, GNSS/RTK, Digital Level หรือข้อมูลที่ได้จากงานสำรวจภาคสนาม
+</p>
+<p>
+แต่ละจุดควรมีข้อมูลอย่างน้อย 3 ค่า
+</p>
+<table>
+<tr><th>Field</th><th>ความหมาย</th><th>ตัวอย่าง</th></tr>
+<tr><td>Station</td><td>ตำแหน่งตามแนวโครงการ</td><td>0+000</td></tr>
+<tr><td>Offset</td><td>ระยะจาก Centerline</td><td>-10, 0, 10</td></tr>
+<tr><td>Existing_RL</td><td>ระดับพื้นที่จริง</td><td>99.95</td></tr>
+</table>
+
+<h3>7. หลักการกำหนด Offset</h3>
+<ul>
+<li><b>Offset = 0</b> คือ Centerline</li>
+<li><b>Offset ติดลบ</b> คือด้านซ้ายของ Centerline</li>
+<li><b>Offset เป็นบวก</b> คือด้านขวาของ Centerline</li>
+</ul>
+<p>
+ควรสำรวจจุดที่เป็น Break Point เช่น จุดเปลี่ยนความลาดชัน ขอบถนนเดิม
+ร่องน้ำ สันคันดิน ตีนลาด หรือจุดเปลี่ยนระดับที่เห็นได้ชัด
+</p>
+
+<h3>8. รูปแบบ Survey CSV</h3>
+<p>
+ในเมนู <b>2. ข้อมูลสำรวจพื้นที่</b> สามารถ Upload CSV ได้
+โดยต้องมีชื่อ Field ดังนี้
+</p>
+<pre>Station,Offset,Existing_RL</pre>
+
+<p>ตัวอย่าง:</p>
+<pre>Station,Offset,Existing_RL
+0+000,-20,99.99
+0+000,-15,99.98
+0+000,-12,99.95
+0+000,-10,99.94
+0+000,-5,99.92
+0+000,0,99.97
+0+000,5,99.98
+0+000,10,99.96
+0+000,12,99.99
+0+000,15,100.00
+0+000,20,100.01</pre>
+
+<h3>9. การกรอกข้อมูลในตาราง Survey</h3>
+<p>
+สามารถกรอกหรือแก้ไขข้อมูลในตารางได้โดยตรง
+และเมื่อกด <b>Enter</b> เคอร์เซอร์จะเลื่อนไปยังช่องถัดไปอัตโนมัติ
+</p>
+<p>
+ควรตรวจสอบว่าในแต่ละ Station มี Offset เรียงจากซ้ายไปขวา
+และมีข้อมูลครอบคลุมช่วงที่ Design จะอยู่
+</p>
+
+<h3>10. เมนู Profile แบบออกแบบ</h3>
+<p>
+เมนู <b>3. Profile แบบออกแบบ</b> แบ่งเป็น 2 เมนูย่อย
+</p>
+<ul>
+<li><b>ออกแบบถนน</b></li>
+<li><b>ออกแบบคลองส่งน้ำ</b></li>
+</ul>
+<p>
+เลือกแสดงและแก้ไขได้ทีละเมนู
+ข้อมูล Design ถนนและ Design คลองจะถูกเก็บแยกจากกัน
+แต่ทั้งสองงานใช้ Survey Cross Section ชุดเดียวกัน
+</p>
+
+<h3>11. การออกแบบถนน</h3>
+<p>
+เมื่อกดเมนูย่อย <b>ออกแบบถนน</b>
+โปรแกรมจะแสดงเฉพาะข้อมูล Design ถนน
+</p>
+<p>
+จุดที่ใช้ในตัวอย่างถนน เช่น
+</p>
+<ul>
+<li>Ditch-L / Ditch-R</li>
+<li>DitchBottom-L / DitchBottom-R</li>
+<li>FillSlope-L / FillSlope-R</li>
+<li>Shoulder-L / Shoulder-R</li>
+<li>Crown</li>
+</ul>
+
+<p>ตัวอย่าง Design ถนนที่ Sta 0+000:</p>
+<pre>Station,Offset,Design_RL,Point
+0+000,-15,99.95,Ditch-L
+0+000,-12,99.84,DitchBottom-L
+0+000,-10,99.84,DitchBottom-L2
+0+000,-9,100.01,FillSlope-L
+0+000,-5,100.02,Shoulder-L
+0+000,0,100.03,Crown
+0+000,5,100.02,Shoulder-R
+0+000,10,100.01,FillSlope-R
+0+000,12,99.84,DitchBottom-R
+0+000,15,99.84,Ditch-R</pre>
+
+<h3>12. การออกแบบคลองส่งน้ำ</h3>
+<p>
+เมื่อกดเมนูย่อย <b>ออกแบบคลองส่งน้ำ</b>
+โปรแกรมจะแสดงเฉพาะ Design คลอง
+</p>
+<p>
+ตัวอย่างคลองเป็นรูปหน้าตัดคลองขุดแบบท้องราบ
+มีลาดข้างและขอบคลอง
+</p>
+<p>จุดสำคัญ เช่น</p>
+<ul>
+<li>Bank-L / Bank-R</li>
+<li>BankTop-L / BankTop-R</li>
+<li>Slope-L / Slope-R</li>
+<li>Bed-L / Bed-R</li>
+<li>Tie-R</li>
+</ul>
+
+<p>ตัวอย่าง Design คลองที่ Sta 0+000:</p>
+<pre>Station,Offset,Design_RL,Point
+0+000,-15,99.91,Bank-L
+0+000,-13,99.93,BankTop-L
+0+000,-10,99.91,Slope-L
+0+000,-2,99.45,Bed-L
+0+000,2,99.45,Bed-R
+0+000,10,99.91,Slope-R
+0+000,13,99.95,BankTop-R
+0+000,15,99.95,Bank-R
+0+000,17,99.91,Tie-R</pre>
+
+<h3>13. รูปแบบ Design CSV</h3>
+<p>
+ทั้งถนนและคลองใช้รูปแบบ CSV เดียวกัน คือ
+</p>
+<pre>Station,Offset,Design_RL,Point</pre>
+<p>
+แต่ค่า Offset, Design_RL และ Point จะแตกต่างตามรูปหน้าตัดของงาน
+</p>
+
+<h3>14. การ Upload Design ถนนและคลอง</h3>
+<p>
+ในเมนู Profile แบบออกแบบ
+ให้เลือกเมนูย่อยก่อน แล้ว Upload CSV ให้ตรงกับงาน
+</p>
+<ul>
+<li>เมนูออกแบบถนน → Upload Design ถนน CSV</li>
+<li>เมนูออกแบบคลอง → Upload Design คลอง CSV</li>
+</ul>
+<p>
+ข้อมูลทั้งสองชุดจะไม่เขียนทับกัน
+</p>
+
+<h3>15. การเพิ่ม Station และเพิ่มจุด Design</h3>
+<p>
+ปุ่ม <b>+ เพิ่ม Sta 25 m</b> ใช้เพิ่ม Station ใหม่ทีละ 25 m
+เช่น 0+000 → 0+025 → 0+050
+</p>
+<p>
+ปุ่ม <b>+ เพิ่มจุด</b> ใช้เพิ่มจุด Offset ใหม่ใน Station ที่ต้องการ
+</p>
+
+<h3>16. การคัดลอกหน้าตัดแบบไปทุก Station</h3>
+<p>
+หากหน้าตัด Design มีรูปทรงเหมือนกันหลาย Station
+สามารถใช้ปุ่ม <b>คัดลอกหน้าตัดแบบไปทุก Sta สำรวจ</b>
+เพื่อสร้างจุด Design ตาม Station ที่มีใน Survey
+</p>
+<p>
+หลังคัดลอกแล้วควรแก้ Design_RL ของแต่ละ Station
+ให้ตรงตาม Grade หรือระดับออกแบบจริง
+</p>
+
+<h3>17. Survey และ Design ไม่จำเป็นต้องมี Offset ตรงกัน</h3>
+<p>
+Survey กับ Design สามารถมี Offset คนละตำแหน่งได้
+โปรแกรมจะทำ Linear Interpolation เพื่อหาค่าระดับที่ตำแหน่งร่วม
+ก่อนนำไปคำนวณ Cut และ Fill
+</p>
+
+<h3>18. ความหมายของเส้นและสี</h3>
+<ul>
+<li><b>Existing Ground</b> = เส้นทึบสีดำ</li>
+<li><b>Design Line</b> = เส้นประสีน้ำเงิน</li>
+<li><b>Cut</b> = พื้นที่สีแดง</li>
+<li><b>Fill</b> = พื้นที่สีเขียว</li>
+</ul>
+<p>
+Legend อยู่ในกรอบพื้นหลังสีขาวเพื่อไม่ให้เส้นทับข้อความ
+</p>
+
+<h3>19. หลักการ Cut และ Fill</h3>
+<ul>
+<li><b>Cut</b> เกิดเมื่อ Existing Ground สูงกว่า Design Line</li>
+<li><b>Fill</b> เกิดเมื่อ Design Line สูงกว่า Existing Ground</li>
+</ul>
+<p>
+หากเส้น Existing และ Design ตัดกัน
+โปรแกรมจะหาจุดตัดและแบ่งพื้นที่ Cut / Fill แยกกันโดยอัตโนมัติ
+</p>
+
+<h3>20. การคำนวณพื้นที่หน้าตัด</h3>
+<p>
+โปรแกรมคำนวณพื้นที่ Cut และ Fill ของแต่ละ Station
+จากผลต่างระดับระหว่าง Existing Ground และ Design Line
+ตามแนว Offset
+</p>
+<p>
+พื้นที่หน้าตัดมีหน่วยเป็น <b>m²</b>
+</p>
+
+<h3>21. วิธี Average End Area</h3>
+<p>
+ใช้พื้นที่หน้าตัดต้นช่วงและปลายช่วงมาหาค่าเฉลี่ย
+แล้วคูณด้วยระยะห่างระหว่าง Station
+</p>
+<p>
+เหมาะกับงานทั่วไปที่หน้าตัดเปลี่ยนแปลงไม่รวดเร็ว
+</p>
+
+<h3>22. วิธี Prismoidal Formula</h3>
+<p>
+ใช้พื้นที่หน้าตัดต้นช่วง พื้นที่กึ่งกลาง และพื้นที่ปลายช่วง
+เพื่อประมาณปริมาตรให้ละเอียดขึ้น
+</p>
+<p>
+หากไม่มี Mid-section จริง
+โปรแกรมจะประมาณหน้าตัดกึ่งกลางด้วย Interpolation
+ระหว่าง Station ที่อยู่ติดกัน
+</p>
+
+<h3>23. การอ่านผลคำนวณ</h3>
+<p>
+เมนู <b>4. คำนวณ Cut/Fill</b> จะแสดง
+</p>
+<ul>
+<li>Cut รวม หน่วย m³</li>
+<li>Fill รวม หน่วย m³</li>
+<li>Net Cut-Fill</li>
+<li>จำนวน Station</li>
+<li>Cut Area / Fill Area ของแต่ละ Station</li>
+<li>Cut Volume / Fill Volume ระหว่าง Station</li>
+</ul>
+
+<h3>24. Longitudinal Profile</h3>
+<p>
+Longitudinal Profile ใช้ระดับบริเวณ Centerline หรือ Offset ใกล้ 0
+ของแต่ละ Station
+</p>
+<p>
+ในข้อมูลตัวอย่างจะแสดง Chainage ทุก 25 m
+</p>
+<pre>0, 25, 50, 75, 100 m</pre>
+
+<h3>25. Cross Section</h3>
+<p>
+ในเมนู <b>5. Profile / Cross Section</b>
+สามารถเลือก Station จากรายการเพื่อดูหน้าตัดทีละ Sta
+</p>
+<p>
+ควรตรวจสอบ
+</p>
+<ul>
+<li>รูป Existing Ground</li>
+<li>รูป Design Line</li>
+<li>ตำแหน่ง Cut</li>
+<li>ตำแหน่ง Fill</li>
+<li>ช่วง Offset ที่นำมาคำนวณ</li>
+</ul>
+
+<h3>26. การบันทึกไฟล์โครงการ</h3>
+<p>
+ในเมนูโครงการจะมี
+</p>
+<ul>
+<li>ช่องกรอกชื่อไฟล์โครงการ</li>
+<li>ปุ่ม <b>บันทึก</b></li>
+<li>ปุ่ม <b>เรียกใช้</b></li>
+</ul>
+<p>
+ให้กรอกชื่อไฟล์ เช่น
+</p>
+<pre>Road_Project_A
+Canal_Project_01
+Earthwork_Test</pre>
+<p>
+เมื่อกด <b>บันทึก</b>
+โปรแกรมจะบันทึกเป็นไฟล์
+</p>
+<pre>Road_Project_A.json</pre>
+<p>
+ไฟล์จะถูกดาวน์โหลดตามระบบ Download ของ Browser
+</p>
+
+<h3>27. ข้อมูลที่ถูกบันทึกในไฟล์โครงการ</h3>
+<p>
+ไฟล์ .json จะเก็บข้อมูลสำคัญ ได้แก่
+</p>
+<ul>
+<li>ชื่อโครงการ</li>
+<li>ผู้จัดทำ</li>
+<li>วิธีคำนวณ</li>
+<li>Survey Cross Section</li>
+<li>Design ถนน</li>
+<li>Design คลองส่งน้ำ</li>
+<li>เมนู Design ที่กำลังใช้งาน</li>
+</ul>
+
+<h3>28. การเรียกใช้ไฟล์โครงการเดิม</h3>
+<p>
+กดปุ่ม <b>เรียกใช้</b>
+แล้วเลือกไฟล์ .json ที่เคยบันทึกจากโปรแกรม
+</p>
+<p>
+เมื่อโหลดเสร็จ Survey, Design ถนน, Design คลอง และข้อมูลโครงการ
+จะกลับมาใช้งานต่อได้
+</p>
+
+<h3>29. Export ผลคำนวณเป็น CSV</h3>
+<p>
+ในเมนูรายงานสามารถ Export ผลเป็น CSV
+โดยมี Field เช่น
+</p>
+<pre>From,To,Length_m,Method,Cut_m3,Fill_m3,Net_m3</pre>
+<p>
+ท้ายไฟล์มีแถว <b>TOTAL</b> สรุป Length, Cut, Fill และ Net
+</p>
+
+<h3>30. Export DXF</h3>
+<p>
+ปุ่ม Export DXF จะสร้างแบบ Cross Section และ Longitudinal Profile
+สำหรับเปิดใน AutoCAD หรือ Civil 3D
+</p>
+<p>
+DXF จัดวางเป็นกรอบคล้ายรายงาน PDF
+มี
+</p>
+<ul>
+<li>Station</li>
+<li>Cut</li>
+<li>Fill</li>
+<li>Grid Line</li>
+<li>Offset</li>
+<li>RL</li>
+<li>Existing Ground</li>
+<li>Design Line</li>
+<li>Longitudinal Profile</li>
+</ul>
+
+<h3>31. Layer ใน DXF</h3>
+<ul>
+<li><b>SURVEY</b> = Existing Ground</li>
+<li><b>DESIGN</b> = Design Line</li>
+<li><b>AXIS</b> = Grid, กรอบ และเส้นอ้างอิง</li>
+<li><b>TEXT</b> = ข้อความกำกับ</li>
+</ul>
+
+<h3>32. การพิมพ์รายงาน / Save PDF</h3>
+<p>
+กด <b>พิมพ์ / Save PDF</b>
+แล้วเลือก
+</p>
+<ul>
+<li>เครื่องพิมพ์จริง</li>
+<li>Save as PDF</li>
+</ul>
+<p>
+รายงานประกอบด้วยสรุป Cut/Fill,
+ตารางปริมาตร, Longitudinal Profile และ Cross Section
+</p>
+
+<h3>33. การตรวจสอบข้อมูลก่อนคำนวณ</h3>
+<ul>
+<li>ตรวจสอบหน่วยให้เป็นเมตร</li>
+<li>ตรวจสอบ Station ให้ถูกต้อง</li>
+<li>ตรวจสอบ Offset ซ้าย/ขวา</li>
+<li>ตรวจสอบ Existing_RL</li>
+<li>ตรวจสอบ Design_RL</li>
+<li>ตรวจสอบว่า Survey ครอบคลุมช่วง Design</li>
+<li>ตรวจสอบ Cross Section ทุก Station</li>
+<li>ตรวจสอบว่าไม่มี Station ซ้ำผิดพลาด</li>
+</ul>
+
+<h3>34. การเพิ่มความละเอียดของการคำนวณ</h3>
+<p>
+หากภูมิประเทศเปลี่ยนแปลงมากหรือ Design เปลี่ยนรูปเร็ว
+ควรเพิ่ม Station ให้ถี่ขึ้น เช่น 10 m หรือ 12.5 m
+เพื่อเพิ่มความละเอียดของปริมาตร
+</p>
+
+<h3>35. ข้อควรระวัง</h3>
+<p>
+ผลคำนวณขึ้นอยู่กับคุณภาพของข้อมูล Survey,
+ความถูกต้องของ Design และระยะห่างระหว่าง Station
+</p>
+<p>
+ก่อนนำผลไปใช้ในงานจริง ควรตรวจสอบกับข้อมูลสำรวจ,
+แบบก่อสร้าง และมาตรฐานของโครงการ
+</p>
+
+<h3>36. ข้อมูลสำหรับการเรียนการสอน</h3>
+<p>
+ข้อมูลตัวอย่างในโปรแกรมสร้างขึ้นเพื่อใช้ฝึกการวิเคราะห์ Cut / Fill
+และสามารถแก้ไขเพื่อสร้างโจทย์หรือกรณีศึกษาอื่นได้
+</p>
+
+<p><b>สำหรับใช้ในการเรียนการสอน คณะวิศวกรรมศาสตร์ มหาวิทยาลัยมหาสารคาม</b></p>
+<p><b>พัฒนาโดย ผศ.ดร.ศิวา แก้วปลั่ง</b></p>
+
+</div>
+</section>
+<div class="card" style="text-align:center;background:#ffffff">
+  <div style="font-weight:700">สำหรับใช้ในการเรียนการสอน คณะวิศวกรรมศาสตร์ มหาวิทยาลัยมหาสารคาม</div>
+  <div style="margin-top:4px">พัฒนาโดย ผศ.ดร.ศิวา แก้วปลั่ง</div>
+</div>
+</div>
+
+<script>
+let surveyRows=[], designRows=[], calcResult={sections:[],volumes:[],totalCut:0,totalFill:0};
+const $=id=>document.getElementById(id);
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active');if(b.dataset.tab==='profilePanel'){calculate();drawProfiles()}if(b.dataset.tab==='reportPanel'){calculate();prepareReport()}});
+
+function stationToNum(s){s=String(s??'').trim();if(s.includes('+')){let [a,b]=s.split('+');return (parseFloat(a)||0)*1000+(parseFloat(b)||0)}return parseFloat(s)||0}
+function formatStation(n){let km=Math.floor(n/1000),m=n-km*1000;return km+'+'+String(Math.round(m)).padStart(3,'0')}
+function nextSta(arr){return arr.length?Math.max(...arr.map(r=>stationToNum(r.station)))+25:0}
+function wireEnter(table){let inputs=[...table.querySelectorAll('tbody input')];inputs.forEach((inp,i)=>inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();let n=inputs[i+1];if(n){n.focus();n.select()}}})}
+
+function renderSurvey(){let tb=$('surveyTable').querySelector('tbody');tb.innerHTML='';surveyRows.forEach((r,i)=>{let tr=document.createElement('tr');tr.innerHTML=`<td>${i+1}</td><td><input class="station" value="${r.station}" data-i="${i}" data-k="station"></td><td><input class="num" type="number" step="any" value="${r.offset}" data-i="${i}" data-k="offset"></td><td><input class="num" type="number" step="any" value="${r.existing}" data-i="${i}" data-k="existing"></td><td><button class="danger" onclick="surveyRows.splice(${i},1);renderSurvey()">×</button></td>`;tb.appendChild(tr)});tb.querySelectorAll('input').forEach(x=>x.oninput=e=>{let i=+e.target.dataset.i,k=e.target.dataset.k;surveyRows[i][k]=k==='station'?e.target.value:+e.target.value});wireEnter($('surveyTable'));refreshSectionSelect()}
+function renderDesign(){let tb=$('designTable').querySelector('tbody');tb.innerHTML='';designRows.forEach((r,i)=>{let tr=document.createElement('tr');tr.innerHTML=`<td>${i+1}</td><td><input class="station" value="${r.station}" data-i="${i}" data-k="station"></td><td><input class="num" type="number" step="any" value="${r.offset}" data-i="${i}" data-k="offset"></td><td><input class="num" type="number" step="any" value="${r.design}" data-i="${i}" data-k="design"></td><td><input value="${r.point||''}" data-i="${i}" data-k="point"></td><td><button class="danger" onclick="designRows.splice(${i},1);renderDesign()">×</button></td>`;tb.appendChild(tr)});tb.querySelectorAll('input').forEach(x=>x.oninput=e=>{let i=+e.target.dataset.i,k=e.target.dataset.k;designRows[i][k]=(k==='station'||k==='point')?e.target.value:+e.target.value});wireEnter($('designTable'));refreshSectionSelect()}
+function addSurveyRow(){surveyRows.push({station:surveyRows.length?surveyRows.at(-1).station:'0+000',offset:0,existing:100});renderSurvey()}
+function addDesignRow(){designRows.push({station:designRows.length?designRows.at(-1).station:'0+000',offset:0,design:100,point:''});renderDesign()}
+function addSurveySection(){let s=formatStation(nextSta(surveyRows));[-15,-10,-5,0,5,10,15].forEach(o=>surveyRows.push({station:s,offset:o,existing:100}));renderSurvey()}
+function addDesignSection(){let s=formatStation(nextSta(designRows));[-10,-5,0,5,10].forEach(o=>designRows.push({station:s,offset:o,design:100,point:''}));renderDesign()}
+
+function parseCSV(file,kind){let rd=new FileReader();rd.onload=()=>{let ls=rd.result.replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());if(ls.length<2)return alert('ไม่พบข้อมูล');let h=ls[0].split(',').map(x=>x.trim().toLowerCase());let idx=names=>h.findIndex(x=>names.includes(x));let is=idx(['station','sta','chainage','station_m']),io=idx(['offset','offset_m','distance']);if(kind==='survey'){let ir=idx(['existing_rl','existing','ground_rl','ground','elevation','rl']);if([is,io,ir].some(x=>x<0))return alert('Survey CSV ต้องมี Station, Offset, Existing_RL');surveyRows=ls.slice(1).map(l=>{let c=l.split(',');return{station:c[is].trim(),offset:+c[io],existing:+c[ir]}}).filter(r=>isFinite(r.offset)&&isFinite(r.existing));surveyRows.sort((a,b)=>stationToNum(a.station)-stationToNum(b.station)||a.offset-b.offset);renderSurvey()}else{let ir=idx(['design_rl','design','formation_rl','formation','road_design_rl','canal_design_rl','finished_rl']),ip=idx(['point','description','code','label']);if([is,io,ir].some(x=>x<0))return alert('Design CSV ต้องมี Station, Offset, Design_RL');designRows=ls.slice(1).map(l=>{let c=l.split(',');return{station:c[is].trim(),offset:+c[io],design:+c[ir],point:ip>=0?(c[ip]||'').trim():''}}).filter(r=>isFinite(r.offset)&&isFinite(r.design));designRows.sort((a,b)=>stationToNum(a.station)-stationToNum(b.station)||a.offset-b.offset);renderDesign()}};rd.readAsText(file)}
+$('surveyCsv').onchange=e=>e.target.files[0]&&parseCSV(e.target.files[0],'survey');$('designCsv').onchange=e=>e.target.files[0]&&parseCSV(e.target.files[0],'design');
+
+function downloadBlob(text,name,type){let b=new Blob(['\ufeff'+text],{type}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function downloadSurveyTemplate(){let s='Station,Offset,Existing_RL\n';[0,25,50].forEach(st=>[-15,-10,-5,0,5,10,15].forEach(o=>s+=`${formatStation(st)},${o},${(100.5-st*.002-o*.01+Math.abs(o)*.015).toFixed(2)}\n`));downloadBlob(s,'Survey_Existing_CrossSection.csv','text/csv')}
+function downloadRoadTemplate(){let s='Station,Offset,Design_RL,Point\n';[0,25,50].forEach(st=>[[-12,99.80,'Daylight-L'],[-7,100.30,'Shoulder-L'],[-3.5,100.45,'Edge-L'],[0,100.52,'Crown'],[3.5,100.45,'Edge-R'],[7,100.30,'Shoulder-R'],[12,99.80,'Daylight-R']].forEach(p=>s+=`${formatStation(st)},${p[0]},${(p[1]-st*.002).toFixed(2)},${p[2]}\n`));downloadBlob(s,'Road_Design_CrossSection.csv','text/csv')}
+function downloadCanalTemplate(){let s='Station,Offset,Design_RL,Point\n';[0,25,50].forEach(st=>[[-8,101,'Bank-L'],[-4,99,'Toe-L'],[-2,98.5,'Bed-L'],[2,98.5,'Bed-R'],[4,99,'Toe-R'],[8,101,'Bank-R']].forEach(p=>s+=`${formatStation(st)},${p[0]},${(p[1]-st*.001).toFixed(2)},${p[2]}\n`));downloadBlob(s,'Canal_Design_CrossSection.csv','text/csv')}
+
+function groupRows(arr,key){let m=new Map();arr.forEach(r=>{let n=stationToNum(r.station),k=String(n);if(!m.has(k))m.set(k,{station:r.station,chainage:n,pts:[]});m.get(k).pts.push({x:+r.offset,y:+r[key],point:r.point||''})});return [...m.values()].sort((a,b)=>a.chainage-b.chainage).map(s=>(s.pts.sort((a,b)=>a.x-b.x),s))}
+function interp(pts,x){if(!pts.length||x<pts[0].x||x>pts.at(-1).x)return null;if(x===pts[0].x)return pts[0].y;if(x===pts.at(-1).x)return pts.at(-1).y;for(let i=0;i<pts.length-1;i++){let a=pts[i],b=pts[i+1];if(x>=a.x&&x<=b.x){let t=(x-a.x)/(b.x-a.x);return a.y+t*(b.y-a.y)}}return null}
+function areaFromLines(sur,des){
+ let xmin=Math.max(sur.pts[0].x,des.pts[0].x),xmax=Math.min(sur.pts.at(-1).x,des.pts.at(-1).x);if(xmax<=xmin)return null;
+ let xs=[xmin,xmax,...sur.pts.map(p=>p.x),...des.pts.map(p=>p.x)].filter(x=>x>=xmin&&x<=xmax).sort((a,b)=>a-b);xs=[...new Set(xs)];
+ let merged=xs.map(x=>({x,e:interp(sur.pts,x),d:interp(des.pts,x)})).filter(p=>p.e!=null&&p.d!=null),cut=0,fill=0;
+ for(let i=0;i<merged.length-1;i++){let a=merged[i],b=merged[i+1],dx=b.x-a.x,h1=a.e-a.d,h2=b.e-b.d;if(h1*h2>=0){let A=(Math.abs(h1)+Math.abs(h2))*dx/2;if(h1>=0&&h2>=0)cut+=A;else fill+=A}else{let t=Math.abs(h1)/(Math.abs(h1)+Math.abs(h2)),A1=Math.abs(h1)*(dx*t)/2,A2=Math.abs(h2)*(dx*(1-t))/2;if(h1>0){cut+=A1;fill+=A2}else{fill+=A1;cut+=A2}}}
+ return {merged,cut,fill,xmin,xmax}
+}
+function matchedSections(){let S=groupRows(surveyRows,'existing'),D=groupRows(designRows,'design'),dm=new Map(D.map(x=>[x.chainage,x])),out=[];S.forEach(s=>{let d=dm.get(s.chainage);if(d){let a=areaFromLines(s,d);if(a)out.push({station:s.station,chainage:s.chainage,survey:s,design:d,...a})}});return out}
+function midArea(a,b){let xs=[...new Set([...a.merged.map(p=>p.x),...b.merged.map(p=>p.x)])].sort((x,y)=>x-y),pts=[];for(let x of xs){let ae=interp(a.survey.pts,x),ad=interp(a.design.pts,x),be=interp(b.survey.pts,x),bd=interp(b.design.pts,x);if([ae,ad,be,bd].every(v=>v!=null))pts.push({x,e:(ae+be)/2,d:(ad+bd)/2})}let cut=0,fill=0;for(let i=0;i<pts.length-1;i++){let p=pts[i],q=pts[i+1],dx=q.x-p.x,h1=p.e-p.d,h2=q.e-q.d;if(h1*h2>=0){let A=(Math.abs(h1)+Math.abs(h2))*dx/2;(h1>=0&&h2>=0)?cut+=A:fill+=A}else{let t=Math.abs(h1)/(Math.abs(h1)+Math.abs(h2));let A1=Math.abs(h1)*dx*t/2,A2=Math.abs(h2)*dx*(1-t)/2;if(h1>0){cut+=A1;fill+=A2}else{fill+=A1;cut+=A2}}}return{cut,fill}}
+function calculate(){let secs=matchedSections(),vols=[],tc=0,tf=0;for(let i=0;i<secs.length-1;i++){let a=secs[i],b=secs[i+1],L=b.chainage-a.chainage;if(L<=0)continue;let vc,vf,m=midArea(a,b);if($('method').value==='aea'){vc=L*(a.cut+b.cut)/2;vf=L*(a.fill+b.fill)/2}else{vc=L*(a.cut+4*m.cut+b.cut)/6;vf=L*(a.fill+4*m.fill+b.fill)/6}vols.push({from:a.station,to:b.station,L,cut:vc,fill:vf,method:$('method').value==='aea'?'Average End Area':'Prismoidal'});tc+=vc;tf+=vf}calcResult={sections:secs,volumes:vols,totalCut:tc,totalFill:tf};$('sumCut').textContent=tc.toFixed(3)+' m³';$('sumFill').textContent=tf.toFixed(3)+' m³';$('sumNet').textContent=(tc-tf).toFixed(3)+' m³';$('numSection').textContent=secs.length;let at=$('areaTable').querySelector('tbody');at.innerHTML=secs.map(s=>`<tr><td>${s.station}</td><td>${s.chainage.toFixed(3)}</td><td>${s.xmin.toFixed(2)} ถึง ${s.xmax.toFixed(2)}</td><td class="cut">${s.cut.toFixed(3)}</td><td class="fill">${s.fill.toFixed(3)}</td></tr>`).join('');let vt=$('volumeTable').querySelector('tbody');vt.innerHTML=vols.map(v=>`<tr><td>${v.from}</td><td>${v.to}</td><td>${v.L.toFixed(3)}</td><td>${v.method}</td><td class="cut">${v.cut.toFixed(3)}</td><td class="fill">${v.fill.toFixed(3)}</td><td>${(v.cut-v.fill).toFixed(3)}</td></tr>`).join('');refreshSectionSelect();return calcResult}
+
+function refreshSectionSelect(){let secs=matchedSections(),sel=$('sectionSelect'),old=sel.value;sel.innerHTML=secs.map((s,i)=>`<option value="${i}">${s.station}</option>`).join('');if([...sel.options].some(o=>o.value===old))sel.value=old}
+function axes(ctx,w,h,xmin,xmax,ymin,ymax,title,xlab,ylab){
+  // เพิ่มพื้นที่ด้านซ้าย เพื่อแยกชื่อแกน RL (m) ออกจากตัวเลขระดับ
+  let L=142,R=24,T=40,B=62,pw=w-L-R,ph=h-T-B;
+
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle='#fff';
+  ctx.fillRect(0,0,w,h);
+
+  ctx.strokeStyle='#d0d5dd';
+  ctx.lineWidth=1;
+  ctx.fillStyle='#475467';
+  ctx.font='12px "Palatino Linotype"';
+
+  // X grid + labels
+  ctx.textAlign='center';
+  ctx.textBaseline='top';
+  for(let i=0;i<=10;i++){
+    let x=L+pw*i/10;
+    ctx.beginPath();
+    ctx.moveTo(x,T);
+    ctx.lineTo(x,T+ph);
+    ctx.stroke();
+
+    let v=(xmin+(xmax-xmin)*i/10).toFixed(1);
+    ctx.fillText(v,x,T+ph+12);
+  }
+
+  // Y grid + labels — ชิดขวา และเว้นจากกรอบกราฟ
+  ctx.textAlign='right';
+  ctx.textBaseline='middle';
+  for(let i=0;i<=8;i++){
+    let y=T+ph-ph*i/8;
+    ctx.beginPath();
+    ctx.moveTo(L,y);
+    ctx.lineTo(L+pw,y);
+    ctx.stroke();
+
+    let v=(ymin+(ymax-ymin)*i/8).toFixed(2);
+    ctx.fillText(v,L-18,y);
+  }
+
+  // Plot border
+  ctx.strokeStyle='#344054';
+  ctx.strokeRect(L,T,pw,ph);
+
+  // Title
+  ctx.fillStyle='#101828';
+  ctx.font='bold 15px "Palatino Linotype"';
+  ctx.textAlign='left';
+  ctx.textBaseline='alphabetic';
+  ctx.fillText(title,L,T-12);
+
+  // X-axis title
+  ctx.font='12px "Palatino Linotype"';
+  ctx.textAlign='center';
+  ctx.fillText(xlab,L+pw/2,h-12);
+
+  // Y-axis title — ย้ายไปซ้ายสุด ไม่ทับตัวเลข
+  ctx.save();
+  ctx.translate(26,T+ph/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.font='12px "Palatino Linotype"';
+  ctx.fillText(ylab,0,0);
+  ctx.restore();
+
+  // reset text alignment for later drawing
+  ctx.textAlign='left';
+  ctx.textBaseline='alphabetic';
+
+  return {
+    X:v=>L+(v-xmin)/(xmax-xmin||1)*pw,
+    Y:v=>T+ph-(v-ymin)/(ymax-ymin||1)*ph,
+    L,T,pw,ph
+  };
+}
+function poly(ctx,pts,map,key,color){ctx.strokeStyle=color;ctx.lineWidth=2.3;ctx.beginPath();pts.forEach((p,i)=>{let x=map.X(p.x),y=map.Y(p[key]);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()}
+function drawCross(canvas,s){let ctx=canvas.getContext('2d');if(!s){ctx.clearRect(0,0,canvas.width,canvas.height);return}let ys=s.merged.flatMap(p=>[p.e,p.d]),m=axes(ctx,canvas.width,canvas.height,s.xmin,s.xmax,Math.min(...ys)-.3,Math.max(...ys)+.3,'Cross Section '+s.station,'Offset (m)','RL (m)');for(let i=0;i<s.merged.length-1;i++){let a=s.merged[i],b=s.merged[i+1],avg=((a.e-a.d)+(b.e-b.d))/2;ctx.fillStyle=avg>=0?'rgba(217,45,32,.20)':'rgba(3,152,85,.20)';ctx.beginPath();ctx.moveTo(m.X(a.x),m.Y(a.e));ctx.lineTo(m.X(b.x),m.Y(b.e));ctx.lineTo(m.X(b.x),m.Y(b.d));ctx.lineTo(m.X(a.x),m.Y(a.d));ctx.closePath();ctx.fill()}poly(ctx,s.merged,m,'e','#101828');poly(ctx,s.merged,m,'d','#175cd3')}
+function drawCrossSection(){let s=calcResult.sections[+$('sectionSelect').value||0];drawCross($('crossCanvas'),s)}
+function centerRL(sec,type){let pts=type==='survey'?sec.survey.pts:sec.design.pts;return interp(pts,0)??pts.reduce((a,p)=>Math.abs(p.x)<Math.abs(a.x)?p:a).y}
+function drawLong(canvas){let secs=calcResult.sections,ctx=canvas.getContext('2d');if(secs.length<2){ctx.clearRect(0,0,canvas.width,canvas.height);return}let pts=secs.map(s=>({x:s.chainage,e:centerRL(s,'survey'),d:centerRL(s,'design')})),ys=pts.flatMap(p=>[p.e,p.d]),m=axes(ctx,canvas.width,canvas.height,pts[0].x,pts.at(-1).x,Math.min(...ys)-.3,Math.max(...ys)+.3,'Longitudinal Profile at Centerline','Chainage (m)','RL (m)');poly(ctx,pts,m,'e','#101828');poly(ctx,pts,m,'d','#175cd3')}
+function drawProfiles(){calculate();drawLong($('longCanvas'));drawCrossSection()}
+
+function copyDesignToSurveyStations(){let ds=groupRows(designRows,'design');if(!ds.length)return alert('ต้องมี Design อย่างน้อย 1 Sta ก่อน');let src=ds[0],stations=[...new Set(surveyRows.map(r=>stationToNum(r.station)))].sort((a,b)=>a-b);if(!stations.length)return alert('ยังไม่มี Sta สำรวจ');let baseCL=src.chainage,base0=interp(src.pts,0)??src.pts[0].y;designRows=[];stations.forEach(st=>src.pts.forEach(p=>designRows.push({station:formatStation(st),offset:p.x,design:p.y,point:p.point||''})));renderDesign();alert('คัดลอกรูปหน้าตัด Design Sta แรกไปยังทุก Sta สำรวจแล้ว (ระดับ RL เท่าเดิม สามารถแก้ทีละ Sta ได้)')}
+
+let currentProjectFileHandle = null;
+let currentProjectFileName = '';
+
+function projectData(){
+  return {
+    projectName:$('projectName').value,
+    preparedBy:$('preparedBy').value,
+    designType:$('designType').value,
+    method:$('method').value,
+    surveyRows,
+    designRows
+  };
+}
+
+function applyProject(p){
+  if(!p) return;
+  $('projectName').value=p.projectName||'';
+  $('preparedBy').value=p.preparedBy||'';
+  $('designType').value=(p.designType==='canal'?'canal':'road');
+  $('method').value=p.method||'aea';
+  surveyRows=Array.isArray(p.surveyRows)?p.surveyRows:[];
+  designRows=Array.isArray(p.designRows)?p.designRows:[];
+  renderSurvey();
+  renderDesign();
+  calculate();
+  drawProfiles();
+}
+
+function setCurrentProjectFile(name){
+  currentProjectFileName = name || '';
+  const el = $('currentProjectFile');
+  if(el) el.textContent = currentProjectFileName || 'ยังไม่ได้เลือกไฟล์';
+}
+
+async function saveProjectFile(){
+  const data = JSON.stringify(projectData(), null, 2);
+  const suggested = (($('projectName').value || 'earthwork_project')
+    .replace(/[\\/:*?"<>|]+/g,'_')) + '.json';
+
+  if('showSaveFilePicker' in window){
+    try{
+      if(!currentProjectFileHandle){
+        currentProjectFileHandle = await window.showSaveFilePicker({
+          suggestedName: suggested,
+          types: [{
+            description: 'Earthwork Project JSON',
+            accept: {'application/json':['.json']}
+          }]
+        });
+      }
+      const writable = await currentProjectFileHandle.createWritable();
+      await writable.write(data);
+      await writable.close();
+      setCurrentProjectFile(currentProjectFileHandle.name);
+      alert('บันทึกไฟล์โครงการแล้ว');
+      return;
+    }catch(err){
+      if(err && err.name === 'AbortError') return;
+      console.error(err);
+      alert('ไม่สามารถบันทึกไฟล์ได้');
+      return;
+    }
+  }
+
+  downloadBlob(data, suggested, 'application/json');
+  setCurrentProjectFile(suggested + ' (ดาวน์โหลด)');
+  alert('Browser นี้ไม่รองรับการเลือกตำแหน่งไฟล์โดยตรง จึงบันทึกไปยังโฟลเดอร์ Downloads');
+}
+
+async function openProjectFile(){
+  if('showOpenFilePicker' in window){
+    try{
+      const [handle] = await window.showOpenFilePicker({
+        multiple:false,
+        types:[{
+          description:'Earthwork Project JSON',
+          accept:{'application/json':['.json']}
+        }]
+      });
+      const file = await handle.getFile();
+      const fileText = await file.text();
+      const p = JSON.parse(fileText);
+      currentProjectFileHandle = handle;
+      applyProject(p);
+      setCurrentProjectFile(file.name);
+      return;
+    }catch(err){
+      if(err && err.name === 'AbortError') return;
+      console.error(err);
+      alert('ไม่สามารถเรียกใช้ไฟล์โครงการได้');
+      return;
+    }
+  }
+
+  $('fallbackProjectFile').click();
+}
+
+$('fallbackProjectFile').onchange = async e => {
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  try{
+    const p = JSON.parse(await file.text());
+    currentProjectFileHandle = null;
+    applyProject(p);
+    setCurrentProjectFile(file.name);
+  }catch(err){
+    console.error(err);
+    alert('ไฟล์โครงการไม่ถูกต้อง');
+  }finally{
+    e.target.value = '';
+  }
+};
+
+function exportResultsCSV(){calculate();let s='From,To,Length_m,Method,Cut_m3,Fill_m3,Net_m3\n'+calcResult.volumes.map(v=>[v.from,v.to,v.L,v.method,v.cut,v.fill,v.cut-v.fill].join(',')).join('\n');downloadBlob(s,'Earthwork_Result.csv','text/csv')}
+function dxfLine(layer,x1,y1,x2,y2){return `0\nLINE\n8\n${layer}\n10\n${x1}\n20\n${y1}\n30\n0\n11\n${x2}\n21\n${y2}\n31\n0\n`}
+function dxfText(layer,x,y,h,t){return `0\nTEXT\n8\n${layer}\n10\n${x}\n20\n${y}\n30\n0\n40\n${h}\n1\n${String(t).replace(/[^\x20-\x7E]/g,'')}\n`}
+function exportDXF(){calculate();if(!calcResult.sections.length)return alert('ไม่มี Sta ที่มีทั้ง Survey และ Design');let d='0\nSECTION\n2\nHEADER\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n',xBase=0;calcResult.sections.forEach((s,idx)=>{let minY=Math.min(...s.merged.flatMap(p=>[p.e,p.d])),datum=Math.floor(minY)-2,scaleY=5,baseY=-idx*45;d+=dxfText('TEXT',xBase-15,baseY+28,1.2,`STA ${s.station} CUT ${s.cut.toFixed(2)} m2 FILL ${s.fill.toFixed(2)} m2`);for(let i=0;i<s.survey.pts.length-1;i++){let a=s.survey.pts[i],b=s.survey.pts[i+1];d+=dxfLine('SURVEY',xBase+a.x,baseY+(a.y-datum)*scaleY,xBase+b.x,baseY+(b.y-datum)*scaleY)}for(let i=0;i<s.design.pts.length-1;i++){let a=s.design.pts[i],b=s.design.pts[i+1];d+=dxfLine('DESIGN',xBase+a.x,baseY+(a.y-datum)*scaleY,xBase+b.x,baseY+(b.y-datum)*scaleY)}d+=dxfLine('AXIS',xBase+s.xmin,baseY,xBase+s.xmax,baseY)});d+='0\nENDSEC\n0\nEOF\n';downloadBlob(d,'CrossSections_Survey_vs_Design.dxf','application/dxf')}
+
+function prepareReport(){calculate();$('reportHeader').innerHTML=`<h1 style="text-align:center">รายงานปริมาณดินตัด–ดินถม</h1><p style="text-align:center">${$('projectName').value} | ${$('designType').selectedOptions[0].text} | ${$('method').selectedOptions[0].text}</p><p style="text-align:center;font-weight:700">สำหรับใช้ในการเรียนการสอน คณะวิศวกรรมศาสตร์ มหาวิทยาลัยมหาสารคาม</p><p style="text-align:center">พัฒนาโดย ผศ.ดร.ศิวา แก้วปลั่ง</p>`;$('reportSummary').innerHTML=`<table><tr><th>Cut</th><th>Fill</th><th>Net</th><th>Sta</th></tr><tr><td>${calcResult.totalCut.toFixed(3)} m³</td><td>${calcResult.totalFill.toFixed(3)} m³</td><td>${(calcResult.totalCut-calcResult.totalFill).toFixed(3)} m³</td><td>${calcResult.sections.length}</td></tr></table>`;$('reportVolume').innerHTML=`<table><tr><th>จาก</th><th>ถึง</th><th>L</th><th>Cut</th><th>Fill</th></tr>${calcResult.volumes.map(v=>`<tr><td>${v.from}</td><td>${v.to}</td><td>${v.L.toFixed(2)}</td><td>${v.cut.toFixed(3)}</td><td>${v.fill.toFixed(3)}</td></tr>`).join('')}</table>`;drawLong($('reportLong'));let box=$('reportCrosses');box.innerHTML='';calcResult.sections.forEach(s=>{let c=document.createElement('canvas');c.width=1300;c.height=300;c.style='width:100%;height:280px;margin:10px 0;break-inside:avoid';box.appendChild(c);drawCross(c,s)})}
+window.addEventListener('beforeprint',prepareReport);
+
+// sample data every 25 m
+[0,25,50].forEach(st=>[-15,-10,-5,0,5,10,15].forEach(o=>surveyRows.push({station:formatStation(st),offset:o,existing:+(100.8-st*.002-Math.abs(o)*.015+o*.005).toFixed(2)})));
+[0,25,50].forEach(st=>[[-12,99.95,'Daylight-L'],[-7,100.30,'Shoulder-L'],[-3.5,100.45,'Edge-L'],[0,100.52,'Crown'],[3.5,100.45,'Edge-R'],[7,100.30,'Shoulder-R'],[12,99.95,'Daylight-R']].forEach(p=>designRows.push({station:formatStation(st),offset:p[0],design:+(p[1]-st*.002).toFixed(2),point:p[2]})));
+renderSurvey();renderDesign();calculate();
+</script>
+
+<script>
+function drawCanvasLegend(ctx, items, startX, startY){
+  ctx.save();
+  ctx.font='12px "Palatino Linotype"';
+  let x=startX, y=startY;
+  items.forEach(item=>{
+    if(item.type==='line'){
+      ctx.strokeStyle=item.color; ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+26,y); ctx.stroke();
+      ctx.fillStyle='#344054'; ctx.fillText(item.label, x+32, y+4);
+      x += 32 + ctx.measureText(item.label).width + 18;
+    }else if(item.type==='fill'){
+      ctx.fillStyle=item.color; ctx.fillRect(x, y-7, 18, 12);
+      ctx.strokeStyle='#98a2b3'; ctx.strokeRect(x, y-7, 18, 12);
+      ctx.fillStyle='#344054'; ctx.fillText(item.label, x+24, y+4);
+      x += 24 + ctx.measureText(item.label).width + 18;
+    }
+  });
+  ctx.restore();
+}
+
+function drawCross(canvas,s){
+  let ctx=canvas.getContext('2d');
+  if(!s){ctx.clearRect(0,0,canvas.width,canvas.height);return}
+  let ys=s.merged.flatMap(p=>[p.e,p.d]),
+      ymin=Math.min(...ys)-0.35,
+      ymax=Math.max(...ys)+0.35,
+      m=axes(ctx,canvas.width,canvas.height,s.xmin,s.xmax,ymin,ymax,'Cross Section '+s.station,'Offset (m)','RL (m)');
+  for(let i=0;i<s.merged.length-1;i++){
+    let a=s.merged[i],b=s.merged[i+1],avg=((a.e-a.d)+(b.e-b.d))/2;
+    ctx.fillStyle=avg>=0?'rgba(217,45,32,.20)':'rgba(3,152,85,.20)';
+    ctx.beginPath();
+    ctx.moveTo(m.X(a.x),m.Y(a.e));
+    ctx.lineTo(m.X(b.x),m.Y(b.e));
+    ctx.lineTo(m.X(b.x),m.Y(b.d));
+    ctx.lineTo(m.X(a.x),m.Y(a.d));
+    ctx.closePath(); ctx.fill();
+  }
+  poly(ctx,s.merged,m,'e','#101828');
+  poly(ctx,s.merged,m,'d','#175cd3');
+  drawCanvasLegend(ctx,[
+    {type:'line', color:'#101828', label:'Existing Ground'},
+    {type:'line', color:'#175cd3', label:'Design Line'},
+    {type:'fill', color:'rgba(217,45,32,.28)', label:'Cut'},
+    {type:'fill', color:'rgba(3,152,85,.28)', label:'Fill'}
+  ], m.L+8, m.T+14);
+}
+
+function drawLong(canvas){
+  let secs=calcResult.sections,ctx=canvas.getContext('2d');
+  if(secs.length<2){ctx.clearRect(0,0,canvas.width,canvas.height);return}
+  let pts=secs.map(s=>({x:s.chainage,e:centerRL(s,'survey'),d:centerRL(s,'design')})),
+      ys=pts.flatMap(p=>[p.e,p.d]),
+      m=axes(ctx,canvas.width,canvas.height,pts[0].x,pts.at(-1).x,Math.min(...ys)-0.25,Math.max(...ys)+0.25,'Longitudinal Profile at Centerline','Chainage (m)','RL (m)');
+  poly(ctx,pts,m,'e','#101828');
+  poly(ctx,pts,m,'d','#175cd3');
+  drawCanvasLegend(ctx,[
+    {type:'line', color:'#101828', label:'Existing Ground'},
+    {type:'line', color:'#175cd3', label:'Design Line'}
+  ], m.L+8, m.T+14);
+}
+
+function toCsv(rows, keys, headers){
+  let out = [headers.join(',')];
+  rows.forEach(r=>{
+    out.push(keys.map(k => r[k] ?? '').join(','));
+  });
+  return out.join('\n');
+}
+
+function buildRoadExample(){
+  const survey=[], design=[];
+  const stations=[0,25,50,75,100];
+  const sOffsets=[-20,-15,-12,-9,-6,-3,0,3,6,9,12,15,20];
+  const dOffsets=[
+    [-14.0,'Toe-L'],[-9.0,'Shoulder-L'],[-3.5,'Edge-L'],[0,'Crown'],[3.5,'Edge-R'],[9.0,'Shoulder-R'],[14.0,'Toe-R']
+  ];
+  stations.forEach(st=>{
+    const groundBase = 100.10 - 0.0035*st;
+    sOffsets.forEach(o=>{
+      const und = 0.02*Math.sin((st+o)/18) + 0.015*Math.cos(o/5);
+      const rl = groundBase + 0.020*Math.abs(o) - 0.00055*o*o + und;
+      survey.push({station:formatStation(st), offset:o, existing:+rl.toFixed(2)});
+    });
+    const cl = 100.75 - 0.0030*st;
+    dOffsets.forEach(([o,p])=>{
+      let rl;
+      if(Math.abs(o)<=3.5){ rl = cl - 0.02*Math.abs(o); }              // pavement crossfall ~2%
+      else if(Math.abs(o)<=9.0){ rl = (cl - 0.07) - 0.05*(Math.abs(o)-3.5); } // shoulder/side area
+      else { rl = (cl - 0.345) - 0.10*(Math.abs(o)-9.0); }             // embankment side slope
+      design.push({station:formatStation(st), offset:o, design:+rl.toFixed(2), point:p});
+    });
+  });
+  return {survey, design};
+}
+
+function buildCanalExample(){
+  const survey=[], design=[];
+  const stations=[0,25,50,75,100];
+  const sOffsets=[-14,-12,-10,-8,-6,-4,-2,0,2,4,6,8,10,12,14];
+  const dOffsets=[
+    [-10,'Bank-L'],[-6,'Slope-L'],[-2,'Bed-L'],[2,'Bed-R'],[6,'Slope-R'],[10,'Bank-R']
+  ];
+  stations.forEach(st=>{
+    const groundBase = 101.15 - 0.0018*st;
+    sOffsets.forEach(o=>{
+      const rl = groundBase + 0.010*Math.abs(o) - 0.00025*o*o + 0.02*Math.sin((st+o)/22);
+      survey.push({station:formatStation(st), offset:o, existing:+rl.toFixed(2)});
+    });
+    const bed = 99.40 - 0.0022*st;
+    dOffsets.forEach(([o,p])=>{
+      let rl;
+      if(Math.abs(o)<=2){ rl = bed; }                                  // canal bed width 4 m
+      else if(Math.abs(o)<=6){ rl = bed + 0.225*(Math.abs(o)-2)*2; }   // side slope ~1V:2H approx
+      else { rl = bed + 1.80 + 0.20*(Math.abs(o)-6); }                 // top bank
+      design.push({station:formatStation(st), offset:o, design:+rl.toFixed(2), point:p});
+    });
+  });
+  return {survey, design};
+}
+
+function loadRoadExample(){
+  const ex = buildRoadExample();
+  surveyRows = ex.survey;
+  designRows = ex.design;
+  $('designType').value = 'road';
+  $('projectName').value = $('projectName').value && !$('projectName').value.includes('คลอง') ? $('projectName').value : 'ตัวอย่างงานถนน';
+  renderSurvey(); renderDesign(); calculate(); drawProfiles();
+}
+
+function loadCanalExample(){
+  const ex = buildCanalExample();
+  surveyRows = ex.survey;
+  designRows = ex.design;
+  $('designType').value = 'canal';
+  $('projectName').value = 'ตัวอย่างงานคลองส่งน้ำ';
+  renderSurvey(); renderDesign(); calculate(); drawProfiles();
+}
+
+function downloadSurveyTemplate(){
+  const ex = $('designType').value==='canal' ? buildCanalExample() : buildRoadExample();
+  downloadBlob(
+    toCsv(ex.survey, ['station','offset','existing'], ['Station','Offset','Existing_RL']),
+    ($('designType').value==='canal' ? 'Survey_Existing_Canal' : 'Survey_Existing_Road') + '.csv',
+    'text/csv'
+  );
+}
+
+function downloadRoadTemplate(){
+  const ex = buildRoadExample();
+  downloadBlob(
+    toCsv(ex.design, ['station','offset','design','point'], ['Station','Offset','Design_RL','Point']),
+    'Road_Design_CrossSection_Realistic.csv',
+    'text/csv'
+  );
+}
+
+function downloadCanalTemplate(){
+  const ex = buildCanalExample();
+  downloadBlob(
+    toCsv(ex.design, ['station','offset','design','point'], ['Station','Offset','Design_RL','Point']),
+    'Canal_Design_CrossSection_Realistic.csv',
+    'text/csv'
+  );
+}
+
+// apply a more realistic default example on startup
+(function(){
+  try{
+    loadRoadExample();
+    
+  }catch(e){
+    console.error(e);
+  }
+})();
+</script>
+
+
+<script>
+// --- V7: road example adjusted to resemble a road embankment / side-ditch example ---
+function interpTemplate(points, x){
+  if(x<=points[0][0]) return points[0][1];
+  if(x>=points[points.length-1][0]) return points[points.length-1][1];
+  for(let i=0;i<points.length-1;i++){
+    const a=points[i], b=points[i+1];
+    if(x>=a[0] && x<=b[0]){
+      const t=(x-a[0])/(b[0]-a[0]);
+      return a[1] + t*(b[1]-a[1]);
+    }
+  }
+  return points[0][1];
+}
+
+function buildRoadExample(){
+  const survey=[], design=[];
+  const stations=[0,25,50,75,100];
+  const sOffsets=[-18,-16,-14,-12,-10,-8,-6,-4,-2,0,2,4,6,8,10,12,14,16,18];
+  const dOffsets=[
+    [-18,'Ground Tie-L'],[-15,'Ditch-L'],[-12,'Toe-L'],[-8,'Shoulder-L'],[-3.5,'Edge-L'],[0,'Crown'],[3.5,'Edge-R'],[8,'Shoulder-R'],[12,'Toe-R'],[15,'Ditch-R'],[18,'Ground Tie-R']
+  ];
+
+  // Shape intended to resemble the user's sketch:
+  // existing ground irregular, with design road prism high in the middle and lower ditches at both sides.
+  const groundTemplate = [
+    [-18, 0.18],[-16,0.20],[-14,-0.28],[-12,-0.25],[-10,-0.22],[-8,-0.18],[-6,-0.12],[-4,-0.06],[-2,-0.05],[0,-0.06],
+    [2,-0.18],[4,-0.28],[6,-0.33],[8,-0.34],[10,-0.30],[12,-0.24],[14,-0.15],[16,-0.06],[18,-0.02]
+  ];
+  const designTemplate = [
+    [-18, 0.00],[-15,-0.02],[-12,-0.02],[-8,0.55],[-3.5,0.57],[0,0.62],[3.5,0.62],[8,0.48],[12,0.26],[15,-0.02],[18,-0.02]
+  ];
+
+  stations.forEach(st=>{
+    const baseGround = 100.30 - 0.0018*st;
+    const baseDesign = 100.24 - 0.0014*st;
+
+    sOffsets.forEach(x=>{
+      const localVar = 0.015*Math.sin((st+x)/12) + 0.008*Math.cos(x/3.5);
+      const rl = baseGround + interpTemplate(groundTemplate, x) + localVar;
+      survey.push({
+        station: formatStation(st),
+        offset: x,
+        existing: +rl.toFixed(2)
+      });
+    });
+
+    dOffsets.forEach(([x,p])=>{
+      const camber = (Math.abs(x)<=3.5) ? -0.012*Math.abs(x) : 0;
+      const rl = baseDesign + interpTemplate(designTemplate, x) + camber;
+      design.push({
+        station: formatStation(st),
+        offset: x,
+        design: +rl.toFixed(2),
+        point: p
+      });
+    });
+  });
+
+  return {survey, design};
+}
+
+function loadRoadExample(){
+  const ex = buildRoadExample();
+  surveyRows = ex.survey;
+  designRows = ex.design;
+  $('designType').value = 'road';
+  $('projectName').value = 'ตัวอย่างงานถนนแบบคันทาง';
+  renderSurvey();
+  renderDesign();
+  calculate();
+  drawProfiles();
+}
+
+// Make the new road example the startup/default example
+(function(){
+  try{
+    loadRoadExample();
+  }catch(e){
+    console.error(e);
+  }
+})();
+</script>
+
+
+<script>
+// V9: restore road/canal sample datasets from V6 while keeping V8 graph layout fixes.
+function buildRoadExample(){
+  const survey=[], design=[];
+  const stations=[0,25,50,75,100];
+  const sOffsets=[-20,-15,-12,-9,-6,-3,0,3,6,9,12,15,20];
+  const dOffsets=[
+    [-14.0,'Toe-L'],[-9.0,'Shoulder-L'],[-3.5,'Edge-L'],[0,'Crown'],[3.5,'Edge-R'],[9.0,'Shoulder-R'],[14.0,'Toe-R']
+  ];
+  stations.forEach(st=>{
+    const groundBase = 100.10 - 0.0035*st;
+    sOffsets.forEach(o=>{
+      const und = 0.02*Math.sin((st+o)/18) + 0.015*Math.cos(o/5);
+      const rl = groundBase + 0.020*Math.abs(o) - 0.00055*o*o + und;
+      survey.push({station:formatStation(st), offset:o, existing:+rl.toFixed(2)});
+    });
+    const cl = 100.75 - 0.0030*st;
+    dOffsets.forEach(([o,p])=>{
+      let rl;
+      if(Math.abs(o)<=3.5){ rl = cl - 0.02*Math.abs(o); }              // pavement crossfall ~2%
+      else if(Math.abs(o)<=9.0){ rl = (cl - 0.07) - 0.05*(Math.abs(o)-3.5); } // shoulder/side area
+      else { rl = (cl - 0.345) - 0.10*(Math.abs(o)-9.0); }             // embankment side slope
+      design.push({station:formatStation(st), offset:o, design:+rl.toFixed(2), point:p});
+    });
+  });
+  return {survey, design};
+}
+
+function buildCanalExample(){
+  const survey=[], design=[];
+  const stations=[0,25,50,75,100];
+  const sOffsets=[-14,-12,-10,-8,-6,-4,-2,0,2,4,6,8,10,12,14];
+  const dOffsets=[
+    [-10,'Bank-L'],[-6,'Slope-L'],[-2,'Bed-L'],[2,'Bed-R'],[6,'Slope-R'],[10,'Bank-R']
+  ];
+  stations.forEach(st=>{
+    const groundBase = 101.15 - 0.0018*st;
+    sOffsets.forEach(o=>{
+      const rl = groundBase + 0.010*Math.abs(o) - 0.00025*o*o + 0.02*Math.sin((st+o)/22);
+      survey.push({station:formatStation(st), offset:o, existing:+rl.toFixed(2)});
+    });
+    const bed = 99.40 - 0.0022*st;
+    dOffsets.forEach(([o,p])=>{
+      let rl;
+      if(Math.abs(o)<=2){ rl = bed; }                                  // canal bed width 4 m
+      else if(Math.abs(o)<=6){ rl = bed + 0.225*(Math.abs(o)-2)*2; }   // side slope ~1V:2H approx
+      else { rl = bed + 1.80 + 0.20*(Math.abs(o)-6); }                 // top bank
+      design.push({station:formatStation(st), offset:o, design:+rl.toFixed(2), point:p});
+    });
+  });
+  return {survey, design};
+}
+
+function loadRoadExample(){
+  const ex = buildRoadExample();
+  surveyRows = ex.survey;
+  designRows = ex.design;
+  $('designType').value = 'road';
+  $('projectName').value = $('projectName').value && !$('projectName').value.includes('คลอง') ? $('projectName').value : 'ตัวอย่างงานถนน';
+  renderSurvey(); renderDesign(); calculate(); drawProfiles();
+}
+
+function loadCanalExample(){
+  const ex = buildCanalExample();
+  surveyRows = ex.survey;
+  designRows = ex.design;
+  $('designType').value = 'canal';
+  $('projectName').value = 'ตัวอย่างงานคลองส่งน้ำ';
+  renderSurvey(); renderDesign(); calculate(); drawProfiles();
+}
+
+function downloadSurveyTemplate(){let s='Station,Offset,Existing_RL\n';[0,25,50].forEach(st=>[-15,-10,-5,0,5,10,15].forEach(o=>s+=`${formatStation(st)},${o},${(100.5-st*.002-o*.01+Math.abs(o)*.015).toFixed(2)}\n`));downloadBlob(s,'Survey_Existing_CrossSection.csv','text/csv')}
+
+function downloadRoadTemplate(){let s='Station,Offset,Design_RL,Point\n';[0,25,50].forEach(st=>[[-12,99.80,'Daylight-L'],[-7,100.30,'Shoulder-L'],[-3.5,100.45,'Edge-L'],[0,100.52,'Crown'],[3.5,100.45,'Edge-R'],[7,100.30,'Shoulder-R'],[12,99.80,'Daylight-R']].forEach(p=>s+=`${formatStation(st)},${p[0]},${(p[1]-st*.002).toFixed(2)},${p[2]}\n`));downloadBlob(s,'Road_Design_CrossSection.csv','text/csv')}
+
+function downloadCanalTemplate(){let s='Station,Offset,Design_RL,Point\n';[0,25,50].forEach(st=>[[-8,101,'Bank-L'],[-4,99,'Toe-L'],[-2,98.5,'Bed-L'],[2,98.5,'Bed-R'],[4,99,'Toe-R'],[8,101,'Bank-R']].forEach(p=>s+=`${formatStation(st)},${p[0]},${(p[1]-st*.001).toFixed(2)},${p[2]}\n`));downloadBlob(s,'Canal_Design_CrossSection.csv','text/csv')}
+
+
+(function(){
+  try{
+    loadRoadExample();
+    
+  }catch(e){
+    console.error(e);
+  }
+})();
+</script>
+
+
+<script>
+// ============================================================
+// V13: CSV TOTAL row + rebuilt DXF export (AutoCAD-compatible R12)
+// ============================================================
+
+function exportResultsCSV(){
+  calculate();
+
+  const rows = [
+    ['From','To','Length_m','Method','Cut_m3','Fill_m3','Net_m3']
+  ];
+
+  let totalLength = 0;
+
+  calcResult.volumes.forEach(v=>{
+    totalLength += Number(v.L) || 0;
+    rows.push([
+      v.from,
+      v.to,
+      Number(v.L).toFixed(3),
+      v.method,
+      Number(v.cut).toFixed(3),
+      Number(v.fill).toFixed(3),
+      (Number(v.cut)-Number(v.fill)).toFixed(3)
+    ]);
+  });
+
+  // เพิ่มผลรวมท้าย CSV
+  rows.push([
+    'TOTAL',
+    '',
+    totalLength.toFixed(3),
+    '',
+    Number(calcResult.totalCut).toFixed(3),
+    Number(calcResult.totalFill).toFixed(3),
+    (Number(calcResult.totalCut)-Number(calcResult.totalFill)).toFixed(3)
+  ]);
+
+  const csv = rows.map(r=>r.join(',')).join('\r\n');
+  downloadBlob(csv,'Earthwork_Result.csv','text/csv');
+}
+
+// DXF ต้องไม่ใส่ BOM เพราะบางโปรแกรม CAD จะอ่านไฟล์ผิดพลาด
+function downloadDXFBlob(text,name){
+  const blob = new Blob([text], {type:'application/dxf'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+
+function dxfPair(code, value){
+  return String(code) + '\r\n' + String(value) + '\r\n';
+}
+
+function dxfR12Header(){
+  let s = '';
+  s += dxfPair(0,'SECTION');
+  s += dxfPair(2,'HEADER');
+  s += dxfPair(9,'$ACADVER');
+  s += dxfPair(1,'AC1009');
+  s += dxfPair(0,'ENDSEC');
+
+  // TABLES
+  s += dxfPair(0,'SECTION');
+  s += dxfPair(2,'TABLES');
+
+  // Linetype table
+  s += dxfPair(0,'TABLE');
+  s += dxfPair(2,'LTYPE');
+  s += dxfPair(70,1);
+  s += dxfPair(0,'LTYPE');
+  s += dxfPair(2,'CONTINUOUS');
+  s += dxfPair(70,0);
+  s += dxfPair(3,'Solid line');
+  s += dxfPair(72,65);
+  s += dxfPair(73,0);
+  s += dxfPair(40,0.0);
+  s += dxfPair(0,'ENDTAB');
+
+  // Layer table
+  const layers = [
+    ['0',7],
+    ['SURVEY',7],
+    ['DESIGN',5],
+    ['AXIS',8],
+    ['TEXT',2]
+  ];
+  s += dxfPair(0,'TABLE');
+  s += dxfPair(2,'LAYER');
+  s += dxfPair(70,layers.length);
+  layers.forEach(([name,color])=>{
+    s += dxfPair(0,'LAYER');
+    s += dxfPair(2,name);
+    s += dxfPair(70,0);
+    s += dxfPair(62,color);
+    s += dxfPair(6,'CONTINUOUS');
+  });
+  s += dxfPair(0,'ENDTAB');
+
+  s += dxfPair(0,'ENDSEC');
+
+  // ENTITIES
+  s += dxfPair(0,'SECTION');
+  s += dxfPair(2,'ENTITIES');
+  return s;
+}
+
+function dxfR12Line(layer,x1,y1,x2,y2){
+  let s='';
+  s+=dxfPair(0,'LINE');
+  s+=dxfPair(8,layer);
+  s+=dxfPair(10,Number(x1).toFixed(4));
+  s+=dxfPair(20,Number(y1).toFixed(4));
+  s+=dxfPair(30,'0.0');
+  s+=dxfPair(11,Number(x2).toFixed(4));
+  s+=dxfPair(21,Number(y2).toFixed(4));
+  s+=dxfPair(31,'0.0');
+  return s;
+}
+
+function dxfR12Text(layer,x,y,height,text){
+  // ใช้ ASCII ใน DXF เพื่อความเข้ากันได้สูงสุด
+  const safe = String(text).replace(/[^\x20-\x7E]/g,' ');
+  let s='';
+  s+=dxfPair(0,'TEXT');
+  s+=dxfPair(8,layer);
+  s+=dxfPair(10,Number(x).toFixed(4));
+  s+=dxfPair(20,Number(y).toFixed(4));
+  s+=dxfPair(30,'0.0');
+  s+=dxfPair(40,Number(height).toFixed(4));
+  s+=dxfPair(1,safe);
+  s+=dxfPair(50,'0.0');
+  return s;
+}
+
+function dxfR12Polyline(layer, pts){
+  if(!pts || pts.length < 2) return '';
+  let s='';
+  s+=dxfPair(0,'POLYLINE');
+  s+=dxfPair(8,layer);
+  s+=dxfPair(66,1);
+  s+=dxfPair(70,0);
+  pts.forEach(p=>{
+    s+=dxfPair(0,'VERTEX');
+    s+=dxfPair(8,layer);
+    s+=dxfPair(10,Number(p.x).toFixed(4));
+    s+=dxfPair(20,Number(p.y).toFixed(4));
+    s+=dxfPair(30,'0.0');
+    s+=dxfPair(70,0);
+  });
+  s+=dxfPair(0,'SEQEND');
+  s+=dxfPair(8,layer);
+  return s;
+}
+
+function exportDXF(){
+  calculate();
+
+  if(!calcResult.sections || !calcResult.sections.length){
+    alert('ไม่มี Station ที่มีทั้งข้อมูล Survey และ Design สำหรับส่งออก DXF');
+    return;
+  }
+
+  const VE = 5.0;          // Vertical exaggeration
+  const sectionGap = 55.0; // ระยะห่างระหว่าง Cross Section ในไฟล์ DXF
+  let dxf = dxfR12Header();
+
+  // Title
+  dxf += dxfR12Text('TEXT',0,18,1.6,'EARTHWORK CROSS SECTIONS - SURVEY vs DESIGN');
+  dxf += dxfR12Text('TEXT',0,15.5,1.0,'SURVEY=Existing Ground | DESIGN=Design Line | VE=5');
+
+  calcResult.sections.forEach((s,idx)=>{
+    const xShift = idx * sectionGap;
+
+    const allRL = [
+      ...s.survey.pts.map(p=>Number(p.y)),
+      ...s.design.pts.map(p=>Number(p.y))
+    ].filter(Number.isFinite);
+
+    if(!allRL.length) return;
+
+    // ใช้ datum ใต้ระดับต่ำสุด เพื่อให้พิกัด Y เป็นบวกและ Zoom Extents เห็นทันที
+    const datum = Math.floor(Math.min(...allRL)) - 1.0;
+    const minOffset = Math.min(
+      ...s.survey.pts.map(p=>Number(p.x)),
+      ...s.design.pts.map(p=>Number(p.x))
+    );
+    const maxOffset = Math.max(
+      ...s.survey.pts.map(p=>Number(p.x)),
+      ...s.design.pts.map(p=>Number(p.x))
+    );
+
+    const axisY = 0.0;
+
+    // Baseline / axis
+    dxf += dxfR12Line(
+      'AXIS',
+      xShift + minOffset,
+      axisY,
+      xShift + maxOffset,
+      axisY
+    );
+    dxf += dxfR12Line(
+      'AXIS',
+      xShift,
+      axisY - 1.0,
+      xShift,
+      axisY + 1.0
+    );
+
+    // Survey polyline
+    const surveyPts = s.survey.pts.map(p=>({
+      x:xShift + Number(p.x),
+      y:(Number(p.y)-datum)*VE
+    }));
+    dxf += dxfR12Polyline('SURVEY',surveyPts);
+
+    // Design polyline
+    const designPts = s.design.pts.map(p=>({
+      x:xShift + Number(p.x),
+      y:(Number(p.y)-datum)*VE
+    }));
+    dxf += dxfR12Polyline('DESIGN',designPts);
+
+    const maxPlotY = Math.max(
+      ...surveyPts.map(p=>p.y),
+      ...designPts.map(p=>p.y)
+    );
+
+    dxf += dxfR12Text(
+      'TEXT',
+      xShift + minOffset,
+      maxPlotY + 3.0,
+      1.15,
+      `STA ${s.station}  CUT=${Number(s.cut).toFixed(2)} m2  FILL=${Number(s.fill).toFixed(2)} m2`
+    );
+    dxf += dxfR12Text(
+      'TEXT',
+      xShift + minOffset,
+      maxPlotY + 1.3,
+      0.8,
+      `DATUM=${datum.toFixed(2)} m`
+    );
+  });
+
+  // Add a simple longitudinal centerline profile below cross sections
+  if(calcResult.sections.length >= 2){
+    const longX0 = 0;
+    const longBaseY = -35;
+    const chain0 = calcResult.sections[0].chainage;
+
+    const existing = calcResult.sections.map(s=>({
+      x:longX0 + (s.chainage-chain0),
+      y:longBaseY + (centerRL(s,'survey') - 95.0)*VE
+    }));
+    const design = calcResult.sections.map(s=>({
+      x:longX0 + (s.chainage-chain0),
+      y:longBaseY + (centerRL(s,'design') - 95.0)*VE
+    }));
+
+    dxf += dxfR12Text('TEXT',longX0,longBaseY+34,1.4,'LONGITUDINAL PROFILE AT CENTERLINE');
+    dxf += dxfR12Polyline('SURVEY',existing);
+    dxf += dxfR12Polyline('DESIGN',design);
+  }
+
+  dxf += dxfPair(0,'ENDSEC');
+  dxf += dxfPair(0,'EOF');
+
+  const project = ($('projectName').value || 'Earthwork')
+    .replace(/[\\/:*?"<>|]+/g,'_');
+  downloadDXFBlob(dxf, project + '_CrossSections.dxf');
+}
+</script>
+
+
+<script>
+// ============================================================
+// V14: DXF improved - full grid lines and non-overlapping stations
+// ============================================================
+
+function exportDXF(){
+  calculate();
+
+  if(!calcResult.sections || !calcResult.sections.length){
+    alert('ไม่มี Station ที่มีทั้งข้อมูล Survey และ Design สำหรับส่งออก DXF');
+    return;
+  }
+
+  const VE = 5.0;              // Vertical exaggeration
+  const COL_W = 95.0;          // width reserved for each section frame
+  const ROW_H = 65.0;          // height reserved for each section frame
+  const MARGIN_X = 8.0;
+  const MARGIN_Y = 8.0;
+  const cols = 2;              // arrange 2 sections per row to avoid overlap
+
+  let dxf = dxfR12Header();
+
+  // Title
+  dxf += dxfR12Text('TEXT',0,22,1.8,'EARTHWORK CROSS SECTIONS - SURVEY vs DESIGN');
+  dxf += dxfR12Text('TEXT',0,19.0,1.0,'SURVEY=Existing Ground | DESIGN=Design Line | VE=5');
+
+  // helper functions
+  function niceStep(range){
+    if(range <= 8) return 1;
+    if(range <= 20) return 2;
+    if(range <= 40) return 5;
+    return 10;
+  }
+
+  function drawGridBox(layer, xMin, xMax, yMin, yMax, xStep, yStep){
+    // border
+    dxf += dxfR12Line(layer, xMin, yMin, xMax, yMin);
+    dxf += dxfR12Line(layer, xMax, yMin, xMax, yMax);
+    dxf += dxfR12Line(layer, xMax, yMax, xMin, yMax);
+    dxf += dxfR12Line(layer, xMin, yMax, xMin, yMin);
+
+    // vertical grid lines
+    let x0 = Math.ceil(xMin / xStep) * xStep;
+    for(let x = x0; x <= xMax + 1e-9; x += xStep){
+      dxf += dxfR12Line(layer, x, yMin, x, yMax);
+    }
+
+    // horizontal grid lines
+    let y0 = Math.ceil(yMin / yStep) * yStep;
+    for(let y = y0; y <= yMax + 1e-9; y += yStep){
+      dxf += dxfR12Line(layer, xMin, y, xMax, y);
+    }
+  }
+
+  function drawSectionFrame(s, idx){
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+
+    const frameX0 = col * COL_W;
+    const frameY0 = -(row * ROW_H);
+
+    const allRL = [
+      ...s.survey.pts.map(p=>Number(p.y)),
+      ...s.design.pts.map(p=>Number(p.y))
+    ].filter(Number.isFinite);
+
+    if(!allRL.length) return {bottomY: frameY0};
+
+    const minOffset = Math.min(
+      ...s.survey.pts.map(p=>Number(p.x)),
+      ...s.design.pts.map(p=>Number(p.x))
+    );
+    const maxOffset = Math.max(
+      ...s.survey.pts.map(p=>Number(p.x)),
+      ...s.design.pts.map(p=>Number(p.x))
+    );
+    const offsetRange = maxOffset - minOffset;
+
+    const minRL = Math.min(...allRL);
+    const maxRL = Math.max(...allRL);
+
+    const datum = Math.floor(minRL) - 1.0;
+    const topRL = Math.ceil(maxRL * 5) / 5 + 0.4;
+
+    const plotX0 = frameX0 + MARGIN_X;
+    const plotY0 = frameY0 + MARGIN_Y;
+    const plotW = Math.max(40, offsetRange);
+    const plotH = (topRL - datum) * VE;
+
+    const xMin = plotX0 + minOffset;
+    const xMax = plotX0 + maxOffset;
+    const yMin = plotY0;
+    const yMax = plotY0 + plotH;
+
+    // title and summary
+    dxf += dxfR12Text('TEXT', frameX0, frameY0 + ROW_H - 4.5, 1.1, `STA ${s.station}`);
+    dxf += dxfR12Text('TEXT', frameX0 + 16, frameY0 + ROW_H - 4.5, 0.95, `CUT=${Number(s.cut).toFixed(2)} m2`);
+    dxf += dxfR12Text('TEXT', frameX0 + 42, frameY0 + ROW_H - 4.5, 0.95, `FILL=${Number(s.fill).toFixed(2)} m2`);
+    dxf += dxfR12Text('TEXT', frameX0, frameY0 + ROW_H - 7.2, 0.8, `DATUM=${datum.toFixed(2)} m`);
+
+    // full grid
+    drawGridBox('AXIS', xMin, xMax, yMin, yMax, niceStep(offsetRange), 1.0);
+
+    // axis labels
+    for(let ox = Math.ceil(minOffset/5)*5; ox <= maxOffset + 1e-9; ox += 5){
+      dxf += dxfR12Text('TEXT', plotX0 + ox - 0.8, yMin - 2.6, 0.7, `${ox}`);
+    }
+    for(let rl = Math.ceil(datum); rl <= topRL + 1e-9; rl += 1){
+      dxf += dxfR12Text('TEXT', xMin - 7.0, plotY0 + (rl - datum)*VE - 0.3, 0.7, `${rl.toFixed(0)}`);
+    }
+
+    dxf += dxfR12Text('TEXT', xMin + plotW/2 - 5, yMin - 5.0, 0.8, 'OFFSET (m)');
+    dxf += dxfR12Text('TEXT', xMin - 10.5, yMin + plotH/2, 0.8, 'RL (m)');
+
+    // centerline marker
+    if(minOffset <= 0 && maxOffset >= 0){
+      dxf += dxfR12Line('AXIS', plotX0, yMin - 1.0, plotX0, yMin + 1.0);
+    }
+
+    // Survey polyline
+    const surveyPts = s.survey.pts.map(p=>({
+      x: plotX0 + Number(p.x),
+      y: plotY0 + (Number(p.y) - datum) * VE
+    }));
+    dxf += dxfR12Polyline('SURVEY', surveyPts);
+
+    // Design polyline
+    const designPts = s.design.pts.map(p=>({
+      x: plotX0 + Number(p.x),
+      y: plotY0 + (Number(p.y) - datum) * VE
+    }));
+    dxf += dxfR12Polyline('DESIGN', designPts);
+
+    return {bottomY: frameY0};
+  }
+
+  calcResult.sections.forEach((s, idx) => {
+    drawSectionFrame(s, idx);
+  });
+
+  // Longitudinal profile below section rows
+  const numRows = Math.ceil(calcResult.sections.length / cols);
+  const longFrameX0 = 0;
+  const longFrameY0 = -(numRows * ROW_H) - 25;
+
+  if(calcResult.sections.length >= 2){
+    const chain0 = calcResult.sections[0].chainage;
+    const chain1 = calcResult.sections.at(-1).chainage;
+    const chainRange = chain1 - chain0;
+
+    const eVals = calcResult.sections.map(s=>centerRL(s,'survey'));
+    const dVals = calcResult.sections.map(s=>centerRL(s,'design'));
+    const allVals = [...eVals, ...dVals].filter(Number.isFinite);
+    const longDatum = Math.floor(Math.min(...allVals)) - 1.0;
+    const longTop = Math.ceil(Math.max(...allVals) * 5) / 5 + 0.4;
+
+    const xMin = longFrameX0 + MARGIN_X;
+    const xMax = xMin + chainRange;
+    const yMin = longFrameY0 + MARGIN_Y;
+    const yMax = yMin + (longTop - longDatum) * VE;
+
+    dxf += dxfR12Text('TEXT', longFrameX0, longFrameY0 + 20, 1.2, 'LONGITUDINAL PROFILE AT CENTERLINE');
+    dxf += dxfR12Text('TEXT', longFrameX0, longFrameY0 + 17.2, 0.9, 'SURVEY=Existing Ground | DESIGN=Design Line');
+
+    drawGridBox('AXIS', xMin, xMax, yMin, yMax, 25.0, 1.0);
+
+    // chainage labels
+    for(let ch = 0; ch <= chainRange + 1e-9; ch += 25){
+      dxf += dxfR12Text('TEXT', xMin + ch - 1.2, yMin - 2.6, 0.7, `${ch.toFixed(0)}`);
+    }
+    // RL labels
+    for(let rl = Math.ceil(longDatum); rl <= longTop + 1e-9; rl += 1){
+      dxf += dxfR12Text('TEXT', xMin - 7.0, yMin + (rl - longDatum)*VE - 0.3, 0.7, `${rl.toFixed(0)}`);
+    }
+    dxf += dxfR12Text('TEXT', xMin + chainRange/2 - 7, yMin - 5.0, 0.8, 'CHAINAGE (m)');
+    dxf += dxfR12Text('TEXT', xMin - 10.5, yMin + (yMax-yMin)/2, 0.8, 'RL (m)');
+
+    const ePts = calcResult.sections.map(s=>({
+      x: xMin + (s.chainage - chain0),
+      y: yMin + (centerRL(s,'survey') - longDatum) * VE
+    }));
+    const dPts = calcResult.sections.map(s=>({
+      x: xMin + (s.chainage - chain0),
+      y: yMin + (centerRL(s,'design') - longDatum) * VE
+    }));
+
+    dxf += dxfR12Polyline('SURVEY', ePts);
+    dxf += dxfR12Polyline('DESIGN', dPts);
+  }
+
+  dxf += dxfPair(0,'ENDSEC');
+  dxf += dxfPair(0,'EOF');
+
+  const project = ($('projectName').value || 'Earthwork')
+    .replace(/[\\/:*?"<>|]+/g,'_');
+  downloadDXFBlob(dxf, project + '_CrossSections_Grid.dxf');
+}
+</script>
+
+
+<script>
+// ============================================================
+// V15: DXF layout arranged neatly like PDF
+// ============================================================
+
+function exportDXF(){
+  calculate();
+
+  if(!calcResult.sections || !calcResult.sections.length){
+    alert('ไม่มี Station ที่มีทั้งข้อมูล Survey และ Design สำหรับส่งออก DXF');
+    return;
+  }
+
+  let dxf = dxfR12Header();
+
+  const sheetW = 297;      // ใช้แนวคิดคล้าย A4/A3 landscape
+  const margin = 10;
+  const gapX = 10;
+  const gapY = 10;
+  const topY = 0;
+  const cols = calcResult.sections.length <= 2 ? 1 : 2;
+  const cellW = cols === 1 ? (sheetW - 2*margin) : (sheetW - 2*margin - gapX) / 2;
+  const cellH = 74;
+  const rows = Math.ceil(calcResult.sections.length / cols);
+
+  function addRect(layer,x1,y1,x2,y2){
+    dxf += dxfR12Line(layer,x1,y1,x2,y1);
+    dxf += dxfR12Line(layer,x2,y1,x2,y2);
+    dxf += dxfR12Line(layer,x2,y2,x1,y2);
+    dxf += dxfR12Line(layer,x1,y2,x1,y1);
+  }
+
+  function addText(x,y,h,t){ dxf += dxfR12Text('TEXT',x,y,h,t); }
+
+  function niceGridStep(range, mode){
+    if(mode === 'sectionX'){
+      if(range <= 20) return 2;
+      if(range <= 40) return 5;
+      return 10;
+    }
+    if(mode === 'sectionY'){
+      if(range <= 1.0) return 0.1;
+      if(range <= 2.0) return 0.2;
+      if(range <= 4.0) return 0.5;
+      return 1.0;
+    }
+    if(mode === 'longX'){
+      if(range <= 100) return 25;
+      if(range <= 200) return 50;
+      return 100;
+    }
+    if(mode === 'longY'){
+      if(range <= 1.0) return 0.1;
+      if(range <= 2.0) return 0.2;
+      if(range <= 5.0) return 0.5;
+      return 1.0;
+    }
+    return 1.0;
+  }
+
+  function floorStep(v, step){ return Math.floor(v/step)*step; }
+  function ceilStep(v, step){ return Math.ceil(v/step)*step; }
+
+  // ===== Title block =====
+  addRect('AXIS', margin, topY - 2, sheetW - margin, topY - 18);
+  addText(margin + 4, topY - 7, 2.2, 'EARTHWORK CROSS SECTIONS - SURVEY vs DESIGN');
+  addText(margin + 4, topY - 12, 1.2, 'SURVEY = Existing Ground   |   DESIGN = Design Line   |   Units = m');
+  addText(margin + 4, topY - 16, 1.0, 'Layout prepared for easier viewing similar to PDF report');
+
+  const sectionsTop = topY - 24;
+
+  // ===== Cross-section panels =====
+  calcResult.sections.forEach((s, idx) => {
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+
+    const left = margin + col * (cellW + gapX);
+    const top = sectionsTop - row * (cellH + gapY);
+    const right = left + cellW;
+    const bottom = top - cellH;
+
+    // outer panel
+    addRect('AXIS', left, top, right, bottom);
+
+    // panel header
+    addText(left + 3, top - 4, 1.25, `STA ${s.station}`);
+    addText(left + 35, top - 4, 1.0, `CUT=${Number(s.cut).toFixed(2)} m2`);
+    addText(left + 72, top - 4, 1.0, `FILL=${Number(s.fill).toFixed(2)} m2`);
+
+    const allRL = [
+      ...s.survey.pts.map(p=>Number(p.y)),
+      ...s.design.pts.map(p=>Number(p.y))
+    ].filter(Number.isFinite);
+
+    const minOffset = Math.min(
+      ...s.survey.pts.map(p=>Number(p.x)),
+      ...s.design.pts.map(p=>Number(p.x))
+    );
+    const maxOffset = Math.max(
+      ...s.survey.pts.map(p=>Number(p.x)),
+      ...s.design.pts.map(p=>Number(p.x))
+    );
+    const xRange0 = maxOffset - minOffset;
+    const xStep = niceGridStep(xRange0, 'sectionX');
+    const xMin = floorStep(minOffset, xStep);
+    const xMax = ceilStep(maxOffset, xStep);
+
+    const minRL0 = Math.min(...allRL);
+    const maxRL0 = Math.max(...allRL);
+    const yStep = niceGridStep(maxRL0 - minRL0, 'sectionY');
+    const yMin = floorStep(minRL0 - yStep, yStep);
+    const yMax = ceilStep(maxRL0 + yStep, yStep);
+
+    // plot frame inside panel
+    const plotLeft = left + 18;
+    const plotRight = right - 5;
+    const plotTop = top - 10;
+    const plotBottom = bottom + 10;
+    const plotW = plotRight - plotLeft;
+    const plotH = plotTop - plotBottom;
+
+    addRect('AXIS', plotLeft, plotTop, plotRight, plotBottom);
+
+    function mapX(x){ return plotLeft + ( (x - xMin) / (xMax - xMin || 1) ) * plotW; }
+    function mapY(y){ return plotBottom + ( (y - yMin) / (yMax - yMin || 1) ) * plotH; }
+
+    // grid lines and labels
+    for(let x=xMin; x<=xMax+1e-9; x+=xStep){
+      const xx = mapX(x);
+      dxf += dxfR12Line('AXIS', xx, plotBottom, xx, plotTop);
+      addText(xx - 1.4, plotBottom - 3.5, 0.75, `${Number(x).toFixed(0)}`);
+    }
+    for(let y=yMin; y<=yMax+1e-9; y+=yStep){
+      const yy = mapY(y);
+      dxf += dxfR12Line('AXIS', plotLeft, yy, plotRight, yy);
+      addText(plotLeft - 11.5, yy - 0.3, 0.75, `${Number(y).toFixed(2)}`);
+    }
+
+    addText(plotLeft + plotW/2 - 7, plotBottom - 7.0, 0.85, 'OFFSET (m)');
+    addText(left + 4, plotBottom + plotH/2, 0.85, 'RL (m)');
+
+    // centerline
+    if(xMin <= 0 && xMax >= 0){
+      const c = mapX(0);
+      dxf += dxfR12Line('AXIS', c, plotBottom, c, plotTop);
+    }
+
+    // survey / design polylines
+    const surveyPts = s.survey.pts.map(p=>({x:mapX(Number(p.x)), y:mapY(Number(p.y))}));
+    const designPts = s.design.pts.map(p=>({x:mapX(Number(p.x)), y:mapY(Number(p.y))}));
+    dxf += dxfR12Polyline('SURVEY', surveyPts);
+    dxf += dxfR12Polyline('DESIGN', designPts);
+
+    // bottom note
+    addText(left + 3, bottom + 3.5, 0.75, `Range RL ${yMin.toFixed(2)} to ${yMax.toFixed(2)}`);
+  });
+
+  // ===== Longitudinal profile panel =====
+  const lastSectionBottom = sectionsTop - (rows - 1) * (cellH + gapY) - cellH;
+  const longTop = lastSectionBottom - 14;
+  const longBottom = longTop - 62;
+  const longLeft = margin;
+  const longRight = sheetW - margin;
+
+  addRect('AXIS', longLeft, longTop, longRight, longBottom);
+  addText(longLeft + 3, longTop - 4, 1.4, 'LONGITUDINAL PROFILE AT CENTERLINE');
+  addText(longLeft + 3, longTop - 8.5, 1.0, 'SURVEY = Existing Ground   |   DESIGN = Design Line');
+
+  const plotLeft = longLeft + 18;
+  const plotRight = longRight - 6;
+  const plotTop = longTop - 12;
+  const plotBottom = longBottom + 10;
+  const plotW = plotRight - plotLeft;
+  const plotH = plotTop - plotBottom;
+
+  addRect('AXIS', plotLeft, plotTop, plotRight, plotBottom);
+
+  if(calcResult.sections.length >= 2){
+    const chain0 = calcResult.sections[0].chainage;
+    const chainN = calcResult.sections[calcResult.sections.length - 1].chainage;
+    const chainRange0 = chainN - chain0;
+    const chStep = niceGridStep(chainRange0, 'longX');
+    const chMin = floorStep(0, chStep);
+    const chMax = ceilStep(chainRange0, chStep);
+
+    const eVals = calcResult.sections.map(s=>centerRL(s,'survey'));
+    const dVals = calcResult.sections.map(s=>centerRL(s,'design'));
+    const yVals = [...eVals, ...dVals].filter(Number.isFinite);
+    const rlStep = niceGridStep(Math.max(...yVals) - Math.min(...yVals), 'longY');
+    const rlMin = floorStep(Math.min(...yVals) - rlStep, rlStep);
+    const rlMax = ceilStep(Math.max(...yVals) + rlStep, rlStep);
+
+    function mapLX(x){ return plotLeft + ((x - chMin) / (chMax - chMin || 1)) * plotW; }
+    function mapLY(y){ return plotBottom + ((y - rlMin) / (rlMax - rlMin || 1)) * plotH; }
+
+    for(let ch=chMin; ch<=chMax+1e-9; ch+=chStep){
+      const xx = mapLX(ch);
+      dxf += dxfR12Line('AXIS', xx, plotBottom, xx, plotTop);
+      addText(xx - 1.5, plotBottom - 3.5, 0.75, `${Number(ch).toFixed(0)}`);
+    }
+    for(let rl=rlMin; rl<=rlMax+1e-9; rl+=rlStep){
+      const yy = mapLY(rl);
+      dxf += dxfR12Line('AXIS', plotLeft, yy, plotRight, yy);
+      addText(plotLeft - 11.5, yy - 0.3, 0.75, `${Number(rl).toFixed(2)}`);
+    }
+
+    addText(plotLeft + plotW/2 - 8, plotBottom - 7.0, 0.85, 'CHAINAGE (m)');
+    addText(longLeft + 4, plotBottom + plotH/2, 0.85, 'RL (m)');
+
+    const ePts = calcResult.sections.map(s=>({
+      x: mapLX(s.chainage - chain0),
+      y: mapLY(centerRL(s,'survey'))
+    }));
+    const dPts = calcResult.sections.map(s=>({
+      x: mapLX(s.chainage - chain0),
+      y: mapLY(centerRL(s,'design'))
+    }));
+    dxf += dxfR12Polyline('SURVEY', ePts);
+    dxf += dxfR12Polyline('DESIGN', dPts);
+  }
+
+  dxf += dxfPair(0,'ENDSEC');
+  dxf += dxfPair(0,'EOF');
+
+  const project = ($('projectName').value || 'Earthwork').replace(/[\\/:*?"<>|]+/g,'_');
+  downloadDXFBlob(dxf, project + '_CrossSections_PDF_Layout.dxf');
+}
+</script>
+
+
+<script>
+// ============================================================
+// V16: Adjust road sample data to match the user-provided example
+// ============================================================
+
+function buildRoadExample(){
+  const survey = [];
+  const design = [];
+
+  const sOffsets = [-20,-15,-12,-10,-5,0,5,10,12,15,20];
+  const dOffsets = [-15,-12,-10,-9,-5,0,5,10,12,15];
+  const dPoints  = ['Ditch-L','DitchBottom-L','DitchBottom-L2','FillSlope-L','Shoulder-L','Crown','Shoulder-R','FillSlope-R','DitchBottom-R','Ditch-R'];
+
+  // hard-coded example to resemble the cross sections in the reference screenshots
+  const roadData = {
+    0: {
+      survey: [99.99, 99.98, 99.95, 99.94, 99.92, 99.97, 99.98, 99.96, 99.99, 100.00, 100.01],
+      design: [99.95, 99.84, 99.84, 100.01, 100.02, 100.03, 100.02, 100.01, 99.84, 99.84]
+    },
+    25: {
+      survey: [99.97, 99.96, 99.95, 99.93, 99.92, 99.93, 99.92, 99.94, 99.95, 99.97, 99.98],
+      design: [99.94, 99.83, 99.83, 100.00, 100.01, 100.02, 100.01, 100.00, 99.83, 99.83]
+    },
+    50: {
+      survey: [100.01, 100.00, 99.98, 99.97, 99.91, 99.95, 99.96, 99.95, 99.96, 99.97, 99.97],
+      design: [99.96, 99.84, 99.84, 100.00, 100.01, 100.02, 100.01, 100.00, 99.84, 99.84]
+    },
+    75: {
+      survey: [99.98, 99.97, 99.96, 99.90, 99.99, 99.99, 99.95, 99.90, 99.83, 99.86, 99.87],
+      design: [99.97, 99.85, 99.85, 100.00, 100.01, 100.02, 100.01, 100.00, 99.85, 99.85]
+    },
+    100: {
+      survey: [99.90, 99.89, 99.88, 99.87, 99.85, 99.95, 99.90, 99.92, 99.86, 99.90, 99.93],
+      design: [99.98, 99.86, 99.86, 100.00, 100.01, 100.03, 100.02, 100.01, 99.86, 99.86]
+    }
+  };
+
+  Object.keys(roadData).map(Number).sort((a,b)=>a-b).forEach(st => {
+    const rec = roadData[st];
+    sOffsets.forEach((off, i) => {
+      survey.push({
+        station: formatStation(st),
+        offset: off,
+        existing: rec.survey[i]
+      });
+    });
+    dOffsets.forEach((off, i) => {
+      design.push({
+        station: formatStation(st),
+        offset: off,
+        design: rec.design[i],
+        point: dPoints[i]
+      });
+    });
+  });
+
+  return {survey, design};
+}
+
+function loadRoadExample(){
+  const ex = buildRoadExample();
+  surveyRows = ex.survey;
+  designRows = ex.design;
+  $('designType').value = 'road';
+  $('projectName').value = 'ตัวอย่างงานถนน';
+  renderSurvey();
+  renderDesign();
+  calculate();
+  drawProfiles();
+}
+
+function downloadRoadTemplate(){
+  const ex = buildRoadExample();
+  const rows = [['Station','Offset','Design_RL','Point']];
+  ex.design.forEach(r => rows.push([r.station, r.offset, Number(r.design).toFixed(2), r.point || '']));
+  const csv = rows.map(r => r.join(',')).join('\r\n');
+  downloadBlob(csv, 'Road_Design_CrossSection_Example.csv', 'text/csv');
+}
+
+function downloadSurveyTemplate(){
+  const rows = [['Station','Offset','Existing_RL']];
+  if(($('designType').value || 'road') === 'canal'){
+    const ex = buildCanalExample();
+    ex.survey.forEach(r => rows.push([r.station, r.offset, Number(r.existing).toFixed(2)]));
+    const csv = rows.map(r => r.join(',')).join('\r\n');
+    downloadBlob(csv, 'Survey_Existing_Canal.csv', 'text/csv');
+  } else {
+    const ex = buildRoadExample();
+    ex.survey.forEach(r => rows.push([r.station, r.offset, Number(r.existing).toFixed(2)]));
+    const csv = rows.map(r => r.join(',')).join('\r\n');
+    downloadBlob(csv, 'Survey_Existing_Road.csv', 'text/csv');
+  }
+}
+
+// set this adjusted road example as the startup sample
+(function(){
+  try{
+    loadRoadExample();
+  }catch(e){
+    console.error(e);
+  }
+})();
+</script>
+
+
+<script>
+// ============================================================
+// V17: One shared Survey Cross Section dataset for BOTH road and canal.
+// Only the Design Cross Section changes between road and canal.
+// ============================================================
+
+function buildSharedSurveyExample(){
+  const survey = [];
+  const sOffsets = [-20,-15,-12,-10,-5,0,5,10,12,15,20];
+
+  // One surveyed terrain dataset used by both road and canal design examples.
+  const surveyData = {
+    0:   [99.99,99.98,99.95,99.94,99.92,99.97,99.98,99.96,99.99,100.00,100.01],
+    25:  [99.97,99.96,99.95,99.93,99.92,99.93,99.92,99.94,99.95,99.97,99.98],
+    50:  [100.01,100.00,99.98,99.97,99.91,99.95,99.96,99.95,99.96,99.97,99.97],
+    75:  [99.98,99.97,99.96,99.90,99.99,99.99,99.95,99.90,99.83,99.86,99.87],
+    100: [99.90,99.89,99.88,99.87,99.85,99.95,99.90,99.92,99.86,99.90,99.93]
+  };
+
+  Object.keys(surveyData).map(Number).sort((a,b)=>a-b).forEach(st=>{
+    surveyData[st].forEach((rl,i)=>{
+      survey.push({
+        station:formatStation(st),
+        offset:sOffsets[i],
+        existing:Number(rl)
+      });
+    });
+  });
+
+  return survey;
+}
+
+function buildRoadDesignExample(){
+  const design = [];
+  const dOffsets = [-15,-12,-10,-9,-5,0,5,10,12,15];
+  const dPoints  = ['Ditch-L','DitchBottom-L','DitchBottom-L2','FillSlope-L','Shoulder-L','Crown','Shoulder-R','FillSlope-R','DitchBottom-R','Ditch-R'];
+
+  const roadDesign = {
+    0:   [99.95,99.84,99.84,100.01,100.02,100.03,100.02,100.01,99.84,99.84],
+    25:  [99.94,99.83,99.83,100.00,100.01,100.02,100.01,100.00,99.83,99.83],
+    50:  [99.96,99.84,99.84,100.00,100.01,100.02,100.01,100.00,99.84,99.84],
+    75:  [99.97,99.85,99.85,100.00,100.01,100.02,100.01,100.00,99.85,99.85],
+    100: [99.98,99.86,99.86,100.00,100.01,100.03,100.02,100.01,99.86,99.86]
+  };
+
+  Object.keys(roadDesign).map(Number).sort((a,b)=>a-b).forEach(st=>{
+    roadDesign[st].forEach((rl,i)=>{
+      design.push({
+        station:formatStation(st),
+        offset:dOffsets[i],
+        design:Number(rl),
+        point:dPoints[i]
+      });
+    });
+  });
+
+  return design;
+}
+
+function buildCanalDesignExample(){
+  const design = [];
+  const offsets = [-10,-6,-2,2,6,10];
+  const points = ['Bank-L','Slope-L','Bed-L','Bed-R','Slope-R','Bank-R'];
+
+  // Canal is designed on the same surveyed terrain used by the road example.
+  const canalDesign = {
+    0:   [100.25,99.95,99.45,99.45,99.95,100.25],
+    25:  [100.23,99.93,99.43,99.43,99.93,100.23],
+    50:  [100.21,99.91,99.41,99.41,99.91,100.21],
+    75:  [100.19,99.89,99.39,99.39,99.89,100.19],
+    100: [100.17,99.87,99.37,99.37,99.87,100.17]
+  };
+
+  Object.keys(canalDesign).map(Number).sort((a,b)=>a-b).forEach(st=>{
+    canalDesign[st].forEach((rl,i)=>{
+      design.push({
+        station:formatStation(st),
+        offset:offsets[i],
+        design:Number(rl),
+        point:points[i]
+      });
+    });
+  });
+
+  return design;
+}
+
+// Compatibility wrappers used elsewhere in the app.
+function buildRoadExample(){
+  return {
+    survey: buildSharedSurveyExample(),
+    design: buildRoadDesignExample()
+  };
+}
+
+function buildCanalExample(){
+  return {
+    survey: buildSharedSurveyExample(),
+    design: buildCanalDesignExample()
+  };
+}
+
+function loadSharedSurveyExample(){
+  surveyRows = buildSharedSurveyExample();
+  renderSurvey();
+  calculate();
+  drawProfiles();
+}
+
+function loadRoadExample(){
+  // Keep current Survey data if user already entered/uploaded it.
+  // Only use shared sample Survey when Survey is empty.
+  if(!Array.isArray(surveyRows) || surveyRows.length===0){
+    surveyRows = buildSharedSurveyExample();
+  }
+  designRows = buildRoadDesignExample();
+  $('designType').value='road';
+  $('projectName').value='ตัวอย่างงานถนน';
+  renderSurvey();
+  renderDesign();
+  calculate();
+  drawProfiles();
+}
+
+function loadCanalExample(){
+  // Same Survey Cross Section dataset; change only Design.
+  if(!Array.isArray(surveyRows) || surveyRows.length===0){
+    surveyRows = buildSharedSurveyExample();
+  }
+  designRows = buildCanalDesignExample();
+  $('designType').value='canal';
+  $('projectName').value='ตัวอย่างงานคลองส่งน้ำ';
+  renderSurvey();
+  renderDesign();
+  calculate();
+  drawProfiles();
+}
+
+function downloadSurveyTemplate(){
+  const rows=[['Station','Offset','Existing_RL']];
+  buildSharedSurveyExample().forEach(r=>{
+    rows.push([r.station,r.offset,Number(r.existing).toFixed(2)]);
+  });
+  downloadBlob(
+    rows.map(r=>r.join(',')).join('\r\n'),
+    'Survey_Existing_Shared_Road_Canal.csv',
+    'text/csv'
+  );
+}
+
+function downloadRoadTemplate(){
+  const rows=[['Station','Offset','Design_RL','Point']];
+  buildRoadDesignExample().forEach(r=>{
+    rows.push([r.station,r.offset,Number(r.design).toFixed(2),r.point||'']);
+  });
+  downloadBlob(
+    rows.map(r=>r.join(',')).join('\r\n'),
+    'Road_Design_CrossSection.csv',
+    'text/csv'
+  );
+}
+
+function downloadCanalTemplate(){
+  const rows=[['Station','Offset','Design_RL','Point']];
+  buildCanalDesignExample().forEach(r=>{
+    rows.push([r.station,r.offset,Number(r.design).toFixed(2),r.point||'']);
+  });
+  downloadBlob(
+    rows.map(r=>r.join(',')).join('\r\n'),
+    'Canal_Design_CrossSection.csv',
+    'text/csv'
+  );
+}
+
+// Start with the common Survey dataset + road Design.
+(function(){
+  try{
+    surveyRows = buildSharedSurveyExample();
+    designRows = buildRoadDesignExample();
+    $('designType').value='road';
+    $('projectName').value='ตัวอย่างงานถนน';
+    renderSurvey();
+    renderDesign();
+    calculate();
+  }catch(e){
+    console.error(e);
+  }
+})();
+</script>
+
+
+<script>
+// ============================================================
+// V18: Longitudinal Profile uses station interval 25 m
+// ============================================================
+
+function drawLong(canvas){
+  let secs = calcResult.sections,
+      ctx = canvas.getContext('2d');
+
+  if(!secs.length){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    return;
+  }
+
+  let pts = secs.map(s=>({
+    x:s.chainage,
+    e:centerRL(s,'survey'),
+    d:centerRL(s,'design')
+  }));
+
+  let ymin = Math.min(...pts.flatMap(p=>[p.e,p.d])) - 0.25;
+  let ymax = Math.max(...pts.flatMap(p=>[p.e,p.d])) + 0.25;
+
+  let w = canvas.width, h = canvas.height;
+  let L = 142, R = 24, T = 40, B = 62, pw = w-L-R, ph = h-T-B;
+
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,w,h);
+
+  ctx.strokeStyle = '#d0d5dd';
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#475467';
+  ctx.font = '12px "Palatino Linotype"';
+
+  const xmin = pts[0].x;
+  const xmax = pts[pts.length-1].x;
+
+  function X(v){ return L + (v - xmin) / (xmax - xmin || 1) * pw; }
+  function Y(v){ return T + ph - (v - ymin) / (ymax - ymin || 1) * ph; }
+
+  // Vertical grid at every 25 m
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  for(let ch = xmin; ch <= xmax + 1e-9; ch += 25){
+    let x = X(ch);
+    ctx.beginPath();
+    ctx.moveTo(x, T);
+    ctx.lineTo(x, T+ph);
+    ctx.stroke();
+    ctx.fillText((ch - xmin).toFixed(1), x, T+ph+12);
+  }
+
+  // Horizontal grid, 8 divisions
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for(let i=0;i<=8;i++){
+    let y = T + ph - ph*i/8;
+    ctx.beginPath();
+    ctx.moveTo(L, y);
+    ctx.lineTo(L+pw, y);
+    ctx.stroke();
+    let v = ymin + (ymax-ymin)*i/8;
+    ctx.fillText(v.toFixed(2), L-18, y);
+  }
+
+  ctx.strokeStyle = '#344054';
+  ctx.strokeRect(L,T,pw,ph);
+
+  ctx.fillStyle = '#101828';
+  ctx.font = 'bold 15px "Palatino Linotype"';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('Longitudinal Profile at Centerline', L, T-12);
+
+  ctx.font = '12px "Palatino Linotype"';
+  ctx.textAlign = 'center';
+  ctx.fillText('Chainage (m)', L+pw/2, h-12);
+
+  ctx.save();
+  ctx.translate(26, T+ph/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('RL (m)', 0, 0);
+  ctx.restore();
+
+  // lines
+  ctx.strokeStyle = '#101828';
+  ctx.lineWidth = 2.3;
+  ctx.beginPath();
+  pts.forEach((p,i)=>{ i?ctx.lineTo(X(p.x),Y(p.e)):ctx.moveTo(X(p.x),Y(p.e)); });
+  ctx.stroke();
+
+  ctx.strokeStyle = '#175cd3';
+  ctx.beginPath();
+  pts.forEach((p,i)=>{ i?ctx.lineTo(X(p.x),Y(p.d)):ctx.moveTo(X(p.x),Y(p.d)); });
+  ctx.stroke();
+
+  drawCanvasLegend(ctx,[
+    {type:'line', color:'#101828', label:'Existing Ground'},
+    {type:'line', color:'#175cd3', label:'Design Line'}
+  ], L+8, T+14);
+}
+</script>
+
+
+<script>
+// ============================================================
+// V19: separate line symbols + legend box not crossed by lines
+// ============================================================
+
+function drawStyledSeries(ctx, pts, map, key, color, dashPattern){
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash(dashPattern || []);
+  ctx.beginPath();
+  pts.forEach((p,i)=>{
+    const x = map.X ? map.X(p.x) : map.x(p.x);
+    const yv = p[key];
+    const y = map.Y ? map.Y(yv) : map.y(yv);
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCanvasLegend(ctx, items, startX, startY){
+  ctx.save();
+  ctx.font='12px "Palatino Linotype"';
+
+  // measure total width
+  let totalW = 16;
+  items.forEach(item=>{
+    const w = ctx.measureText(item.label).width;
+    totalW += (item.type==='fill' ? 24 : 32) + w + 18;
+  });
+  const boxH = 24;
+  const boxX = startX - 8;
+  const boxY = startY - 14;
+
+  // background box so plotted lines do not cross the text visually
+  ctx.fillStyle = 'rgba(255,255,255,0.96)';
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1;
+  ctx.fillRect(boxX, boxY, totalW, boxH);
+  ctx.strokeRect(boxX, boxY, totalW, boxH);
+
+  let x = startX, y = startY;
+  items.forEach(item=>{
+    if(item.type==='line'){
+      ctx.save();
+      ctx.strokeStyle = item.color;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash(item.dash || []);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 26, y);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle='#344054';
+      ctx.textAlign='left';
+      ctx.textBaseline='middle';
+      ctx.fillText(item.label, x + 32, y + 1);
+      x += 32 + ctx.measureText(item.label).width + 18;
+    }else if(item.type==='fill'){
+      ctx.fillStyle=item.color;
+      ctx.fillRect(x, y-6, 18, 12);
+      ctx.strokeStyle='#98a2b3';
+      ctx.strokeRect(x, y-6, 18, 12);
+      ctx.fillStyle='#344054';
+      ctx.textAlign='left';
+      ctx.textBaseline='middle';
+      ctx.fillText(item.label, x + 24, y + 1);
+      x += 24 + ctx.measureText(item.label).width + 18;
+    }
+  });
+
+  ctx.restore();
+}
+
+function drawCross(canvas,s){
+  let ctx = canvas.getContext('2d');
+  if(!s){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    return;
+  }
+
+  let ys = s.merged.flatMap(p=>[p.e,p.d]),
+      ymin = Math.min(...ys)-0.35,
+      ymax = Math.max(...ys)+0.35,
+      m = axes(ctx,canvas.width,canvas.height,s.xmin,s.xmax,ymin,ymax,'Cross Section '+s.station,'Offset (m)','RL (m)');
+
+  // Cut / Fill shaded area
+  for(let i=0;i<s.merged.length-1;i++){
+    let a=s.merged[i], b=s.merged[i+1], avg=((a.e-a.d)+(b.e-b.d))/2;
+    ctx.fillStyle = avg>=0 ? 'rgba(217,45,32,.20)' : 'rgba(3,152,85,.20)';
+    ctx.beginPath();
+    ctx.moveTo(m.X(a.x),m.Y(a.e));
+    ctx.lineTo(m.X(b.x),m.Y(b.e));
+    ctx.lineTo(m.X(b.x),m.Y(b.d));
+    ctx.lineTo(m.X(a.x),m.Y(a.d));
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Styled lines
+  drawStyledSeries(ctx, s.merged, m, 'e', '#101828', []);        // Existing = solid black
+  drawStyledSeries(ctx, s.merged, m, 'd', '#175cd3', [8,5]);     // Design = dashed blue
+
+  // Legend with white background box
+  drawCanvasLegend(ctx,[
+    {type:'line', color:'#101828', dash:[], label:'Existing Ground'},
+    {type:'line', color:'#175cd3', dash:[8,5], label:'Design Line'},
+    {type:'fill', color:'rgba(217,45,32,.28)', label:'Cut'},
+    {type:'fill', color:'rgba(3,152,85,.28)', label:'Fill'}
+  ], m.L + 10, m.T + 16);
+}
+
+function drawLong(canvas){
+  let secs = calcResult.sections,
+      ctx = canvas.getContext('2d');
+
+  if(!secs.length){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    return;
+  }
+
+  let pts = secs.map(s=>({
+    x:s.chainage,
+    e:centerRL(s,'survey'),
+    d:centerRL(s,'design')
+  }));
+
+  let ymin = Math.min(...pts.flatMap(p=>[p.e,p.d])) - 0.25;
+  let ymax = Math.max(...pts.flatMap(p=>[p.e,p.d])) + 0.25;
+
+  let w = canvas.width, h = canvas.height;
+  let L = 142, R = 24, T = 40, B = 62, pw = w-L-R, ph = h-T-B;
+
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,w,h);
+
+  ctx.strokeStyle = '#d0d5dd';
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#475467';
+  ctx.font = '12px "Palatino Linotype"';
+
+  const xmin = pts[0].x;
+  const xmax = pts[pts.length-1].x;
+
+  function X(v){ return L + (v - xmin) / (xmax - xmin || 1) * pw; }
+  function Y(v){ return T + ph - (v - ymin) / (ymax - ymin || 1) * ph; }
+
+  // Vertical grid at every 25 m
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  for(let ch = xmin; ch <= xmax + 1e-9; ch += 25){
+    let x = X(ch);
+    ctx.beginPath();
+    ctx.moveTo(x, T);
+    ctx.lineTo(x, T+ph);
+    ctx.stroke();
+    ctx.fillText((ch - xmin).toFixed(1), x, T+ph+12);
+  }
+
+  // Horizontal grid
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for(let i=0;i<=8;i++){
+    let y = T + ph - ph*i/8;
+    ctx.beginPath();
+    ctx.moveTo(L, y);
+    ctx.lineTo(L+pw, y);
+    ctx.stroke();
+    let v = ymin + (ymax-ymin)*i/8;
+    ctx.fillText(v.toFixed(2), L-18, y);
+  }
+
+  ctx.strokeStyle = '#344054';
+  ctx.strokeRect(L,T,pw,ph);
+
+  ctx.fillStyle = '#101828';
+  ctx.font = 'bold 15px "Palatino Linotype"';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('Longitudinal Profile at Centerline', L, T-12);
+
+  ctx.font = '12px "Palatino Linotype"';
+  ctx.textAlign = 'center';
+  ctx.fillText('Chainage (m)', L+pw/2, h-12);
+
+  ctx.save();
+  ctx.translate(26, T+ph/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('RL (m)', 0, 0);
+  ctx.restore();
+
+  // Styled series
+  const map = {x:X, y:Y};
+  drawStyledSeries(ctx, pts, map, 'e', '#101828', []);       // Existing = solid black
+  drawStyledSeries(ctx, pts, map, 'd', '#175cd3', [8,5]);    // Design = dashed blue
+
+  drawCanvasLegend(ctx,[
+    {type:'line', color:'#101828', dash:[], label:'Existing Ground'},
+    {type:'line', color:'#175cd3', dash:[8,5], label:'Design Line'}
+  ], L + 10, T + 16);
+}
+</script>
+
+
+<script>
+// ============================================================
+// V20: Adjust canal DESIGN cross section example to match sample
+// ============================================================
+
+function buildCanalDesignExample(){
+  const design = [];
+
+  // Canal design shape based on the user's reference images:
+  // high banks -> steep side slopes -> flat canal bed -> side slopes -> banks
+  const offsets = [-15,-13,-10,-2,2,10,13,15,17];
+  const points  = ['Bank-L','BankTop-L','Slope-L','Bed-L','Bed-R','Slope-R','BankTop-R','Bank-R','Tie-R'];
+
+  // Slight variation by station, but same general canal shape
+  const canalDesign = {
+    0:   [99.91,99.93,99.91,99.45,99.45,99.91,99.95,99.95,99.91],
+    25:  [99.90,99.92,99.90,99.45,99.45,99.90,99.95,99.95,99.91],
+    50:  [99.89,99.91,99.89,99.45,99.45,99.89,99.94,99.94,99.90],
+    75:  [99.89,99.92,99.89,99.45,99.45,99.90,99.94,99.94,99.90],
+    100: [99.89,99.93,99.90,99.45,99.45,99.90,99.95,99.95,99.91]
+  };
+
+  Object.keys(canalDesign).map(Number).sort((a,b)=>a-b).forEach(st=>{
+    canalDesign[st].forEach((rl,i)=>{
+      design.push({
+        station: formatStation(st),
+        offset: offsets[i],
+        design: Number(rl),
+        point: points[i]
+      });
+    });
+  });
+
+  return design;
+}
+
+function buildCanalExample(){
+  return {
+    survey: buildSharedSurveyExample(),
+    design: buildCanalDesignExample()
+  };
+}
+
+function loadCanalExample(){
+  if(!Array.isArray(surveyRows) || surveyRows.length===0){
+    surveyRows = buildSharedSurveyExample();
+  }
+  designRows = buildCanalDesignExample();
+  $('designType').value='canal';
+  $('projectName').value='ตัวอย่างงานคลองส่งน้ำ';
+  renderSurvey();
+  renderDesign();
+  calculate();
+  drawProfiles();
+}
+
+function downloadCanalTemplate(){
+  const rows=[['Station','Offset','Design_RL','Point']];
+  buildCanalDesignExample().forEach(r=>{
+    rows.push([r.station,r.offset,Number(r.design).toFixed(2),r.point||'']);
+  });
+  downloadBlob(
+    rows.map(r=>r.join(',')).join('\r\n'),
+    'Canal_Design_CrossSection_Example.csv',
+    'text/csv'
+  );
+}
+</script>
+
+
+<script>
+// ============================================================
+// V22: Separate Road / Canal Design editing menus.
+// Survey Cross Section remains one shared dataset.
+// ============================================================
+
+let roadDesignRows = [];
+let canalDesignRows = [];
+let activeDesignMode = 'road';
+
+function cloneRows(rows){
+  return JSON.parse(JSON.stringify(Array.isArray(rows) ? rows : []));
+}
+
+function syncActiveDesignStore(){
+  if(activeDesignMode === 'canal'){
+    canalDesignRows = cloneRows(designRows);
+  }else{
+    roadDesignRows = cloneRows(designRows);
+  }
+}
+
+function updateDesignMenuUI(){
+  const road = activeDesignMode === 'road';
+
+  const roadTools = $('roadDesignTools');
+  const canalTools = $('canalDesignTools');
+  if(roadTools) roadTools.style.display = road ? 'block' : 'none';
+  if(canalTools) canalTools.style.display = road ? 'none' : 'block';
+
+  const roadTab = $('roadDesignTab');
+  const canalTab = $('canalDesignTab');
+  if(roadTab){
+    roadTab.className = road ? 'btn' : 'btn2';
+  }
+  if(canalTab){
+    canalTab.className = road ? 'btn2' : 'btn';
+  }
+
+  const title = $('activeDesignTableTitle');
+  if(title) title.textContent = road ? 'ตาราง Design ถนน' : 'ตาราง Design คลองส่งน้ำ';
+
+  const badge = $('activeDesignBadge');
+  if(badge){
+    badge.textContent = road ? 'ถนน' : 'คลองส่งน้ำ';
+    badge.style.background = road ? '#dbe7ff' : '#dcfae6';
+    badge.style.color = road ? '#175cd3' : '#027a48';
+  }
+
+  $('designType').value = activeDesignMode;
+}
+
+function setDesignMode(mode){
+  mode = mode === 'canal' ? 'canal' : 'road';
+
+  // Save currently edited design before changing menus.
+  syncActiveDesignStore();
+
+  activeDesignMode = mode;
+  designRows = cloneRows(
+    mode === 'canal' ? canalDesignRows : roadDesignRows
+  );
+
+  updateDesignMenuUI();
+  renderDesign();
+  calculate();
+
+  // Redraw only if profile panel is visible.
+  try{
+    if($('profilePanel').classList.contains('active')) drawProfiles();
+  }catch(e){}
+}
+
+function clearActiveDesign(){
+  const label = activeDesignMode === 'road' ? 'ข้อมูล Design ถนน' : 'ข้อมูล Design คลองส่งน้ำ';
+  if(!confirm('ล้าง' + label + 'ทั้งหมด?')) return;
+
+  designRows = [];
+  if(activeDesignMode === 'road') roadDesignRows = [];
+  else canalDesignRows = [];
+
+  renderDesign();
+  calculate();
+}
+
+function loadRoadExample(){
+  syncActiveDesignStore();
+  roadDesignRows = cloneRows(buildRoadDesignExample());
+  activeDesignMode = 'road';
+  designRows = cloneRows(roadDesignRows);
+  $('designType').value = 'road';
+  $('projectName').value = 'ตัวอย่างงานถนน';
+  updateDesignMenuUI();
+  renderDesign();
+  calculate();
+  try{ drawProfiles(); }catch(e){}
+}
+
+function loadCanalExample(){
+  syncActiveDesignStore();
+  canalDesignRows = cloneRows(buildCanalDesignExample());
+  activeDesignMode = 'canal';
+  designRows = cloneRows(canalDesignRows);
+  $('designType').value = 'canal';
+  $('projectName').value = 'ตัวอย่างงานคลองส่งน้ำ';
+  updateDesignMenuUI();
+  renderDesign();
+  calculate();
+  try{ drawProfiles(); }catch(e){}
+}
+
+// Route Design CSV import into the currently selected design menu.
+function parseActiveDesignCSV(file, mode){
+  const rd = new FileReader();
+  rd.onload = () => {
+    const ls = rd.result.replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());
+    if(ls.length < 2) return alert('ไม่พบข้อมูล');
+
+    const h = ls[0].split(',').map(x=>x.trim().toLowerCase());
+    const idx = names => h.findIndex(x=>names.includes(x));
+
+    const is = idx(['station','sta','chainage','station_m']);
+    const io = idx(['offset','offset_m','distance']);
+    const ir = idx(['design_rl','design','formation_rl','formation','road_design_rl','canal_design_rl','finished_rl']);
+    const ip = idx(['point','description','code','label']);
+
+    if([is,io,ir].some(x=>x<0)){
+      return alert('Design CSV ต้องมี Station, Offset, Design_RL');
+    }
+
+    const rows = ls.slice(1).map(l=>{
+      const c=l.split(',');
+      return {
+        station:(c[is]||'').trim(),
+        offset:+c[io],
+        design:+c[ir],
+        point:ip>=0 ? (c[ip]||'').trim() : ''
+      };
+    }).filter(r=>isFinite(r.offset)&&isFinite(r.design));
+
+    rows.sort((a,b)=>stationToNum(a.station)-stationToNum(b.station)||a.offset-b.offset);
+
+    if(mode === 'canal') canalDesignRows = cloneRows(rows);
+    else roadDesignRows = cloneRows(rows);
+
+    activeDesignMode = mode;
+    designRows = cloneRows(rows);
+    updateDesignMenuUI();
+    renderDesign();
+    calculate();
+  };
+  rd.readAsText(file);
+}
+
+if($('roadDesignCsv')){
+  $('roadDesignCsv').onchange = e => {
+    const f=e.target.files && e.target.files[0];
+    if(f) parseActiveDesignCSV(f,'road');
+    e.target.value='';
+  };
+}
+if($('canalDesignCsv')){
+  $('canalDesignCsv').onchange = e => {
+    const f=e.target.files && e.target.files[0];
+    if(f) parseActiveDesignCSV(f,'canal');
+    e.target.value='';
+  };
+}
+
+// Save both design alternatives in one project file.
+function projectData(){
+  syncActiveDesignStore();
+  return {
+    projectName:$('projectName').value,
+    preparedBy:$('preparedBy').value,
+    designType:activeDesignMode,
+    activeDesignMode,
+    method:$('method').value,
+    surveyRows:cloneRows(surveyRows),
+    roadDesignRows:cloneRows(roadDesignRows),
+    canalDesignRows:cloneRows(canalDesignRows)
+  };
+}
+
+function applyProject(p){
+  if(!p) return;
+
+  $('projectName').value=p.projectName||'';
+  $('preparedBy').value=p.preparedBy||'';
+  $('method').value=p.method||'aea';
+
+  surveyRows = Array.isArray(p.surveyRows) ? cloneRows(p.surveyRows) : [];
+
+  // New project format
+  if(Array.isArray(p.roadDesignRows) || Array.isArray(p.canalDesignRows)){
+    roadDesignRows = Array.isArray(p.roadDesignRows) ? cloneRows(p.roadDesignRows) : [];
+    canalDesignRows = Array.isArray(p.canalDesignRows) ? cloneRows(p.canalDesignRows) : [];
+  }else{
+    // Compatibility with older saved project format.
+    const oldRows = Array.isArray(p.designRows) ? cloneRows(p.designRows) : [];
+    if((p.designType||'road') === 'canal'){
+      roadDesignRows = [];
+      canalDesignRows = oldRows;
+    }else{
+      roadDesignRows = oldRows;
+      canalDesignRows = [];
+    }
+  }
+
+  activeDesignMode = (p.activeDesignMode || p.designType) === 'canal' ? 'canal' : 'road';
+  designRows = cloneRows(activeDesignMode === 'canal' ? canalDesignRows : roadDesignRows);
+
+  updateDesignMenuUI();
+  renderSurvey();
+  renderDesign();
+  calculate();
+  try{ drawProfiles(); }catch(e){}
+}
+
+// Initialize two independent design stores using the latest examples.
+// Current startup view = Road.
+(function(){
+  try{
+    surveyRows = buildSharedSurveyExample();
+    roadDesignRows = cloneRows(buildRoadDesignExample());
+    canalDesignRows = cloneRows(buildCanalDesignExample());
+    activeDesignMode = 'road';
+    designRows = cloneRows(roadDesignRows);
+    $('designType').value = 'road';
+    $('projectName').value = 'ตัวอย่างงานถนน';
+    updateDesignMenuUI();
+    renderSurvey();
+    renderDesign();
+    calculate();
+  }catch(e){
+    console.error(e);
+  }
+})();
+</script>
+
+
+<script>
+// ============================================================
+// V23: Robust Save / Open project file for local HTML usage
+// ============================================================
+
+function makeProjectFileName(){
+  const base = ($('projectName') && $('projectName').value
+    ? $('projectName').value
+    : 'earthwork_project')
+    .replace(/[\\/:*?"<>|]+/g,'_')
+    .trim() || 'earthwork_project';
+  return base + '.json';
+}
+
+function forceDownloadProject(data, filename){
+  try{
+    const blob = new Blob([data], {type:'application/json;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1500);
+
+    currentProjectFileHandle = null;
+    setCurrentProjectFile(filename + ' (Downloads)');
+    alert('บันทึกไฟล์โครงการแล้ว\n\nไฟล์: ' + filename + '\nตำแหน่ง: โฟลเดอร์ Downloads ของ Browser');
+    return true;
+  }catch(err){
+    console.error(err);
+    alert('ไม่สามารถบันทึกไฟล์โครงการได้');
+    return false;
+  }
+}
+
+async function saveProjectFile(){
+  let data;
+  try{
+    // Ensure currently edited Road/Canal design is copied into its store first.
+    if(typeof syncActiveDesignStore === 'function'){
+      syncActiveDesignStore();
+    }
+    data = JSON.stringify(projectData(), null, 2);
+  }catch(err){
+    console.error(err);
+    alert('เกิดข้อผิดพลาดขณะเตรียมข้อมูลโครงการสำหรับบันทึก');
+    return;
+  }
+
+  const filename = makeProjectFileName();
+
+  // Use Save As only when the browser actually supports it in this context.
+  if(typeof window.showSaveFilePicker === 'function' && window.isSecureContext){
+    try{
+      const handle = await window.showSaveFilePicker({
+        suggestedName: filename,
+        types: [{
+          description: 'Earthwork Project',
+          accept: {'application/json':['.json']}
+        }]
+      });
+
+      const writable = await handle.createWritable();
+      await writable.write(data);
+      await writable.close();
+
+      currentProjectFileHandle = handle;
+      setCurrentProjectFile(handle.name);
+      alert('บันทึกไฟล์โครงการแล้ว\n\nไฟล์: ' + handle.name);
+      return;
+    }catch(err){
+      // User cancelled -> do nothing.
+      if(err && err.name === 'AbortError') return;
+
+      // If the picker fails for any browser/local-file reason,
+      // fall back to a normal download instead of leaving the button unusable.
+      console.warn('Save picker failed; using download fallback.', err);
+      forceDownloadProject(data, filename);
+      return;
+    }
+  }
+
+  // Local index.html / unsupported browsers: reliable fallback.
+  forceDownloadProject(data, filename);
+}
+
+async function openProjectFile(){
+  // Prefer picker where supported.
+  if(typeof window.showOpenFilePicker === 'function' && window.isSecureContext){
+    try{
+      const handles = await window.showOpenFilePicker({
+        multiple:false,
+        types:[{
+          description:'Earthwork Project',
+          accept:{'application/json':['.json']}
+        }]
+      });
+      if(!handles || !handles.length) return;
+
+      const handle = handles[0];
+      const file = await handle.getFile();
+      const raw = await file.text();
+      const p = JSON.parse(raw);
+
+      currentProjectFileHandle = handle;
+      applyProject(p);
+      setCurrentProjectFile(file.name);
+      return;
+    }catch(err){
+      if(err && err.name === 'AbortError') return;
+      console.warn('Open picker failed; using file-input fallback.', err);
+    }
+  }
+
+  // Works reliably from local HTML.
+  const input = $('fallbackProjectFile');
+  if(input){
+    input.value = '';
+    input.click();
+  }else{
+    alert('ไม่พบช่องเลือกไฟล์โครงการ');
+  }
+}
+
+// Re-wire fallback file input in case earlier scripts attached a stale handler.
+(function(){
+  const input = $('fallbackProjectFile');
+  if(!input) return;
+
+  input.onchange = async function(e){
+    const file = e.target.files && e.target.files[0];
+    if(!file) return;
+
+    try{
+      const raw = await file.text();
+      const p = JSON.parse(raw);
+
+      currentProjectFileHandle = null;
+      applyProject(p);
+      setCurrentProjectFile(file.name);
+    }catch(err){
+      console.error(err);
+      alert('ไม่สามารถเปิดไฟล์โครงการได้\nกรุณาตรวจสอบว่าเป็นไฟล์ .json ที่บันทึกจากโปรแกรมนี้');
+    }finally{
+      e.target.value = '';
+    }
+  };
+})();
+</script>
+
+
+<script>
+// ============================================================
+// V24: Folder-based project saving through File System Access API
+// Requires localhost/secure context (START_APP.bat provided).
+// ============================================================
+
+let selectedProjectDirectory = null;
+
+function updateFolderStatus(){
+  const folderEl = $('currentProjectFolder');
+  const hintEl = $('folderPermissionHint');
+
+  if(folderEl){
+    folderEl.textContent = selectedProjectDirectory
+      ? selectedProjectDirectory.name
+      : 'ยังไม่ได้เลือกโฟลเดอร์';
+  }
+
+  if(hintEl){
+    if(typeof window.showDirectoryPicker === 'function' && window.isSecureContext){
+      hintEl.innerHTML = 'พร้อมใช้งาน: สามารถเลือกโฟลเดอร์ สร้างโฟลเดอร์ย่อย และบันทึกไฟล์ลงตำแหน่งที่เลือกได้โดยตรง';
+    }else{
+      hintEl.innerHTML = 'ขณะนี้เปิดโปรแกรมแบบ <b>file://</b> หรือ Browser ไม่อนุญาตสิทธิ์โฟลเดอร์ กรุณาปิดหน้านี้แล้วเปิดผ่าน <b>START_APP.bat</b>';
+    }
+  }
+}
+
+async function chooseProjectFolder(){
+  if(typeof window.showDirectoryPicker !== 'function' || !window.isSecureContext){
+    alert(
+      'ไม่สามารถเลือกโฟลเดอร์ได้ในโหมด file://\\n\\n' +
+      'กรุณาเปิดโปรแกรมผ่าน START_APP.bat แล้วลองใหม่\\n' +
+      'ระบบจะเปิดที่ http://localhost:8765'
+    );
+    return;
+  }
+
+  try{
+    const dir = await window.showDirectoryPicker({mode:'readwrite'});
+    selectedProjectDirectory = dir;
+    updateFolderStatus();
+  }catch(err){
+    if(err && err.name === 'AbortError') return;
+    console.error(err);
+    alert('ไม่สามารถเลือกโฟลเดอร์ได้');
+  }
+}
+
+async function createProjectSubfolder(){
+  if(!selectedProjectDirectory){
+    await chooseProjectFolder();
+    if(!selectedProjectDirectory) return;
+  }
+
+  const input = $('newFolderName');
+  let name = (input && input.value ? input.value : '').trim();
+
+  if(!name){
+    alert('กรุณากรอกชื่อโฟลเดอร์ใหม่');
+    return;
+  }
+
+  name = name.replace(/[\\/:*?"<>|]+/g,'_');
+
+  try{
+    const sub = await selectedProjectDirectory.getDirectoryHandle(name,{create:true});
+    selectedProjectDirectory = sub;
+    if(input) input.value = '';
+    updateFolderStatus();
+    alert('สร้างและเลือกโฟลเดอร์ "' + name + '" แล้ว');
+  }catch(err){
+    console.error(err);
+    alert('ไม่สามารถสร้างโฟลเดอร์ได้');
+  }
+}
+
+async function writeProjectIntoSelectedFolder(data, filename){
+  if(!selectedProjectDirectory) return false;
+
+  try{
+    // Re-request permission if needed.
+    if(selectedProjectDirectory.queryPermission){
+      let perm = await selectedProjectDirectory.queryPermission({mode:'readwrite'});
+      if(perm !== 'granted' && selectedProjectDirectory.requestPermission){
+        perm = await selectedProjectDirectory.requestPermission({mode:'readwrite'});
+      }
+      if(perm !== 'granted') return false;
+    }
+
+    const fileHandle = await selectedProjectDirectory.getFileHandle(filename,{create:true});
+    const writable = await fileHandle.createWritable();
+    await writable.write(data);
+    await writable.close();
+
+    currentProjectFileHandle = fileHandle;
+    setCurrentProjectFile(filename);
+    updateFolderStatus();
+    return true;
+  }catch(err){
+    console.error(err);
+    return false;
+  }
+}
+
+async function saveProjectFile(){
+  let data;
+  try{
+    if(typeof syncActiveDesignStore === 'function') syncActiveDesignStore();
+    data = JSON.stringify(projectData(), null, 2);
+  }catch(err){
+    console.error(err);
+    alert('เกิดข้อผิดพลาดขณะเตรียมข้อมูลโครงการ');
+    return;
+  }
+
+  const filename = makeProjectFileName();
+
+  // Preferred: selected folder.
+  if(selectedProjectDirectory){
+    const ok = await writeProjectIntoSelectedFolder(data, filename);
+    if(ok){
+      alert(
+        'บันทึกไฟล์โครงการแล้ว\\n\\n' +
+        'โฟลเดอร์: ' + selectedProjectDirectory.name + '\\n' +
+        'ไฟล์: ' + filename
+      );
+      return;
+    }
+  }
+
+  // If no selected folder, ask user to choose one when supported.
+  if(typeof window.showDirectoryPicker === 'function' && window.isSecureContext){
+    try{
+      await chooseProjectFolder();
+      if(selectedProjectDirectory){
+        const ok = await writeProjectIntoSelectedFolder(data, filename);
+        if(ok){
+          alert(
+            'บันทึกไฟล์โครงการแล้ว\\n\\n' +
+            'โฟลเดอร์: ' + selectedProjectDirectory.name + '\\n' +
+            'ไฟล์: ' + filename
+          );
+          return;
+        }
+      }
+    }catch(e){
+      console.warn(e);
+    }
+  }
+
+  // Last fallback for file:// mode.
+  forceDownloadProject(data, filename);
+}
+
+async function openProjectFile(){
+  // If a folder is selected, first allow selecting a project file from that folder
+  // by using the browser file picker. File System Access cannot show a picker rooted
+  // reliably on all browsers, so use showOpenFilePicker when available.
+  if(typeof window.showOpenFilePicker === 'function' && window.isSecureContext){
+    try{
+      const handles = await window.showOpenFilePicker({
+        multiple:false,
+        types:[{
+          description:'Earthwork Project',
+          accept:{'application/json':['.json']}
+        }]
+      });
+      if(!handles || !handles.length) return;
+
+      const handle = handles[0];
+      const file = await handle.getFile();
+      const raw = await file.text();
+      const p = JSON.parse(raw);
+
+      currentProjectFileHandle = handle;
+      applyProject(p);
+      setCurrentProjectFile(file.name);
+      return;
+    }catch(err){
+      if(err && err.name === 'AbortError') return;
+      console.warn(err);
+    }
+  }
+
+  const input = $('fallbackProjectFile');
+  if(input){
+    input.value='';
+    input.click();
+  }
+}
+
+window.addEventListener('load', updateFolderStatus);
+</script>
+
+
+<script>
+// ============================================================
+// V25: Simple Save / Load project file
+// Works when opened directly as index.html (file://)
+// ============================================================
+
+function normalizeProjectFileName(name){
+  let n = String(name || '').trim();
+  if(!n) n = 'Earthwork_Project';
+  n = n.replace(/[\\/:*?"<>|]+/g,'_');
+  if(!n.toLowerCase().endsWith('.json')) n += '.json';
+  return n;
+}
+
+function saveProjectSimple(){
+  try{
+    if(typeof syncActiveDesignStore === 'function'){
+      syncActiveDesignStore();
+    }
+
+    const data = JSON.stringify(projectData(), null, 2);
+    const input = $('projectFileName');
+    const filename = normalizeProjectFileName(input ? input.value : '');
+
+    const blob = new Blob([data], {type:'application/json;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(()=>URL.revokeObjectURL(url), 1500);
+
+    if(input){
+      input.value = filename.replace(/\.json$/i,'');
+    }
+
+    alert('บันทึกไฟล์โครงการแล้ว\n\nไฟล์: ' + filename);
+  }catch(err){
+    console.error(err);
+    alert('ไม่สามารถบันทึกไฟล์โครงการได้');
+  }
+}
+
+function openProjectSimple(){
+  const input = $('simpleProjectFile');
+  if(!input){
+    alert('ไม่พบช่องเลือกไฟล์โครงการ');
+    return;
+  }
+  input.value = '';
+  input.click();
+}
+
+(function(){
+  const input = $('simpleProjectFile');
+  if(!input) return;
+
+  input.onchange = async function(e){
+    const file = e.target.files && e.target.files[0];
+    if(!file) return;
+
+    try{
+      const raw = await file.text();
+      const p = JSON.parse(raw);
+      applyProject(p);
+
+      const nameInput = $('projectFileName');
+      if(nameInput){
+        nameInput.value = file.name.replace(/\.json$/i,'');
+      }
+
+      alert('เรียกใช้ไฟล์โครงการแล้ว\n\nไฟล์: ' + file.name);
+    }catch(err){
+      console.error(err);
+      alert('ไม่สามารถเปิดไฟล์โครงการได้\nกรุณาเลือกไฟล์ .json ที่บันทึกจากโปรแกรมนี้');
+    }finally{
+      e.target.value = '';
+    }
+  };
+})();
+</script>
+
+</body></html>
